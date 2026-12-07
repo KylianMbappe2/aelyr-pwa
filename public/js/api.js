@@ -1,4 +1,10 @@
 // Acceso a datos. Con servidor (npm start) usa /api; en GitHub Pages usa los JSON estáticos de data/.
+// Cada respuesta buena se copia a IndexedDB; si no hay red, se lee de ahí (C7).
+import { leer, leerTodos, reemplazarTodos, guardar } from './db.js';
+
+let origenUltimo = 'red';
+export const origenDatos = () => origenUltimo; // 'red' | 'local'
+
 async function json(url) {
   const respuesta = await fetch(url, { headers: { Accept: 'application/json' } });
   const tipo = respuesta.headers.get('content-type') ?? '';
@@ -14,19 +20,39 @@ async function primeroQueResponda(urls) {
   throw ultimo;
 }
 
+async function conRespaldo(almacen, urls) {
+  try {
+    const datos = await primeroQueResponda(urls);
+    origenUltimo = 'red';
+    reemplazarTodos(almacen, datos).catch((error) => console.warn('No se guardó en IndexedDB', error));
+    return datos;
+  } catch (error) {
+    const locales = await leerTodos(almacen).catch(() => []);
+    if (!locales.length) throw error;
+    origenUltimo = 'local';
+    return locales;
+  }
+}
+
 export function obtenerMarcas() {
-  return primeroQueResponda(['./api/marcas', './data/marcas.json']);
+  return conRespaldo('marcas', ['./api/marcas', './data/marcas.json']);
 }
 
 export function obtenerPiezas() {
-  return primeroQueResponda(['./api/piezas', './data/piezas.json']);
+  return conRespaldo('piezas', ['./api/piezas', './data/piezas.json']);
 }
 
 export async function obtenerPieza(id) {
   try {
-    return await json(`./api/piezas/${encodeURIComponent(id)}`);
+    const pieza = await json(`./api/piezas/${encodeURIComponent(id)}`);
+    guardar('piezas', pieza).catch(() => {});
+    return pieza;
   } catch {
-    const piezas = await json('./data/piezas.json');
-    return piezas.find((p) => p.id === id) ?? null;
+    try {
+      const piezas = await json('./data/piezas.json');
+      return piezas.find((p) => p.id === id) ?? null;
+    } catch {
+      return leer('piezas', id);
+    }
   }
 }
