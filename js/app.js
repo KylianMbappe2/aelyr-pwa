@@ -1,5 +1,7 @@
 // Arranque de Aelyr PWA: registra el service worker y monta el enrutador de vistas CSR.
 import { iniciarRouter } from './router.js';
+import { iniciarInstalacion } from './instalar.js';
+import { ocultarSplash } from './splash.js';
 import { vistaInicio, vistaCalendario, vistaMarcas, vistaPieza, vistaNoEncontrada } from './vistas.js';
 
 async function registrarServiceWorker() {
@@ -12,11 +14,12 @@ async function registrarServiceWorker() {
   }
 }
 
+iniciarInstalacion();
 iniciarRouter({
   inicio: vistaInicio,
   calendario: vistaCalendario,
   marcas: vistaMarcas,
   pieza: vistaPieza,
   'no-encontrada': vistaNoEncontrada,
-}, document.getElementById('contenido'));
+}, document.getElementById('contenido')).finally(ocultarSplash);
 registrarServiceWorker();

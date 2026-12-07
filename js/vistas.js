@@ -1,8 +1,9 @@
 // Vistas CSR de Aelyr. Cada vista escribe solo dentro de #contenido.
 import { obtenerMarcas, obtenerPiezas, obtenerPieza } from './api.js';
-import { agruparPiezas, claveMes, diasDeSemana, moverMes } from './calendario.js';
+import { agruparPiezas, claveMes, diasDeSemana, moverMes, proximasPiezas } from './calendario.js';
 import { ESTADOS, MESES, claveHoy, escaparHtml as e, formatoHora, nombreDia } from './formato.js';
 import { plantillaFicha } from './plantilla-ficha.js';
+import { estadoInstalacion, pedirInstalacion } from './instalar.js';
 
 const estado = { marcaId: null, modo: 'mes', mes: null };
 
@@ -17,8 +18,74 @@ function filaPieza(pieza, marca) {
   </a>`;
 }
 
-export async function vistaInicio(contenedor) {
-  contenedor.innerHTML = '<h1>Aelyr</h1><p class="sub">Calendario de contenido de tu agencia.</p><a class="boton primario" href="#/calendario">Ver calendario</a>';
+function saludo(hora = new Date().getHours()) {
+  if (hora < 12) return 'Buenos días';
+  if (hora < 19) return 'Buenas tardes';
+  return 'Buenas noches';
+}
+
+function tarjetaInstalacion() {
+  const estadoActual = estadoInstalacion();
+  if (estadoActual === 'instalada') return '';
+  if (estadoActual === 'ios') {
+    return `<div class="tarjeta" data-instalar>
+      <strong>Instala Aelyr en tu iPhone</strong>
+      <p class="sub" style="margin:6px 0 0">Toca <b>Compartir</b> en Safari y luego <b>Agregar a pantalla de inicio</b>.</p>
+    </div>`;
+  }
+  return `<div class="tarjeta" data-instalar>
+    <strong>Lleva Aelyr contigo</strong>
+    <p class="sub" style="margin:6px 0 12px">Instálala para abrirla como app, revisar el calendario sin conexión y recibir avisos.</p>
+    <button class="boton primario bloque" data-accion="instalar" ${estadoActual === 'disponible' ? '' : 'disabled'}>Instalar Aelyr</button>
+    ${estadoActual === 'disponible' ? '' : '<p class="sub" style="margin:8px 0 0;font-size:14px">Si el botón está desactivado, usa «Instalar app» en el menú del navegador.</p>'}
+  </div>`;
+}
+
+export async function vistaInicio(contenedor, _params, sigueVigente) {
+  const [marcas, piezas] = await Promise.all([obtenerMarcas(), obtenerPiezas()]);
+  if (!sigueVigente()) return;
+  const hoy = claveHoy();
+  const marca = marcas.find((m) => m.id === estado.marcaId);
+  const deLaMarca = marca ? piezas.filter((p) => p.marcaId === marca.id) : piezas;
+  const porAprobar = deLaMarca.filter((p) => p.estado === 'por_aprobar');
+  const semana = diasDeSemana(hoy);
+  const enSemana = deLaMarca.filter((p) => p.fecha && semana.includes(p.fecha.slice(0, 10)));
+  const proximas = proximasPiezas(piezas, hoy, 3, marca?.id ?? null);
+  const porId = Object.fromEntries(marcas.map((m) => [m.id, m]));
+
+  function pintar() {
+    contenedor.innerHTML = `
+      <h1>${saludo()}</h1>
+      <p class="sub">${marca ? `Trabajando con <b>${e(marca.nombre)}</b>` : 'Todas las marcas de la agencia'} · <a href="#/marcas">cambiar</a></p>
+
+      <div class="resumen">
+        <a class="tarjeta" href="#/calendario"><span class="cifra">${porAprobar.length}</span><span>por aprobar</span></a>
+        <a class="tarjeta" href="#/calendario"><span class="cifra">${enSemana.length}</span><span>esta semana</span></a>
+      </div>
+
+      <div data-avisos></div>
+
+      <h2>Próximas publicaciones</h2>
+      <div class="lista">${proximas.length ? proximas.map((p) => filaPieza(p, marca ? null : porId[p.marcaId])).join('') : '<p class="vacio">No hay publicaciones próximas.</p>'}</div>
+
+      ${porAprobar.length ? `<h2>Esperan tu aprobación</h2><div class="lista">${porAprobar.slice(0, 4).map((p) => filaPieza(p, marca ? null : porId[p.marcaId])).join('')}</div>` : ''}
+
+      <h2>App</h2>
+      ${tarjetaInstalacion()}`;
+  }
+
+  contenedor.onclick = async (evento) => {
+    if (evento.target.closest('[data-accion="instalar"]')) {
+      await pedirInstalacion();
+      pintar();
+    }
+  };
+  const alCambiar = () => {
+    if (!sigueVigente()) return removeEventListener('aelyr:instalacion', alCambiar);
+    pintar();
+  };
+  addEventListener('aelyr:instalacion', alCambiar);
+  pintar();
 }
 
 export async function vistaCalendario(contenedor, _params, sigueVigente) {
