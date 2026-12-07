@@ -1,6 +1,7 @@
 // Acceso a datos. Con servidor (npm start) usa /api; en GitHub Pages usa los JSON estáticos de data/.
 // Cada respuesta buena se copia a IndexedDB; si no hay red, se lee de ahí (C7).
 import { leer, leerTodos, reemplazarTodos, guardar } from './db.js';
+import { urlApi, urlDatos } from './servidor.js';
 
 let origenUltimo = 'red';
 export const origenDatos = () => origenUltimo; // 'red' | 'local'
@@ -37,21 +38,21 @@ async function conRespaldo(almacen, urls) {
 }
 
 export function obtenerMarcas() {
-  return conRespaldo('marcas', ['./api/marcas', './data/marcas.json']);
+  return conRespaldo('marcas', [urlApi('marcas'), urlDatos('marcas.json')]);
 }
 
 export function obtenerPiezas() {
-  return conRespaldo('piezas', ['./api/piezas', './data/piezas.json']);
+  return conRespaldo('piezas', [urlApi('piezas'), urlDatos('piezas.json')]);
 }
 
 export async function obtenerPieza(id) {
   try {
-    const pieza = await json(`./api/piezas/${encodeURIComponent(id)}`);
+    const pieza = await json(urlApi(`piezas/${encodeURIComponent(id)}`));
     guardar('piezas', pieza).catch(() => {});
     return pieza;
   } catch {
     try {
-      const piezas = await json('./data/piezas.json');
+      const piezas = await json(urlDatos('piezas.json'));
       return piezas.find((p) => p.id === id) ?? null;
     } catch {
       return leer('piezas', id);

@@ -103,3 +103,17 @@ test('el servidor rechaza solicitudes inválidas', async () => {
     await cerrar();
   }
 });
+
+test('CORS solo para el origen de GitHub Pages', async () => {
+  const { base, cerrar } = await levantar();
+  try {
+    const permitido = await fetch(`${base}/api/piezas`, { headers: { Origin: 'https://kylianmbappe2.github.io' } });
+    assert.equal(permitido.headers.get('access-control-allow-origin'), 'https://kylianmbappe2.github.io');
+    const ajeno = await fetch(`${base}/api/piezas`, { headers: { Origin: 'https://otro.example' } });
+    assert.equal(ajeno.headers.get('access-control-allow-origin'), null);
+    const previa = await fetch(`${base}/api/solicitudes`, { method: 'OPTIONS', headers: { Origin: 'https://kylianmbappe2.github.io' } });
+    assert.equal(previa.status, 204);
+  } finally {
+    await cerrar();
+  }
+});

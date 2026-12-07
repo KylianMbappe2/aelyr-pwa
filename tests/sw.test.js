@@ -49,3 +49,14 @@ test('la versión nueva espera al usuario: skipWaiting solo con el mensaje SKIP_
   assert.match(sw, /SKIP_WAITING'\) self\.skipWaiting\(\)/);
   assert.match(sw, /const VERSION = 'v\d+'/);
 });
+
+test('config: en GitHub Pages la API va al servidor publicado; en el servidor, a su propia /api', async () => {
+  const cfg = await readFile(new URL('../public/js/config.js', import.meta.url), 'utf8');
+  const ctx = { self: {}, URL };
+  vm.runInNewContext(cfg, ctx);
+  const { baseApi, urlFichaSSR, SERVIDOR_PUBLICADO } = ctx.self.AelyrConfig;
+  assert.equal(baseApi('https://kylianmbappe2.github.io/aelyr-pwa/'), `${SERVIDOR_PUBLICADO}api/`);
+  assert.equal(baseApi('http://localhost:4360/'), 'http://localhost:4360/api/');
+  assert.equal(urlFichaSSR('http://localhost:4360/', 'a b'), 'http://localhost:4360/pieza/a%20b');
+  assert.equal(urlFichaSSR('https://kylianmbappe2.github.io/aelyr-pwa/', 'x'), `${SERVIDOR_PUBLICADO}pieza/x`);
+});

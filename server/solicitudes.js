@@ -1,6 +1,5 @@
 // Solicitudes de aprobación o cambios. Se guardan en data/solicitudes.json (fuera de Git).
 // El id lo genera el cliente: un id repetido no se guarda dos veces (Background Sync sin duplicados).
-import { readFile, writeFile, rename } from 'node:fs/promises';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -27,36 +26,17 @@ export function validarSolicitud(cuerpo, piezasValidas) {
   };
 }
 
-export function crearAlmacenSolicitudes(archivo) {
-  let cadena = Promise.resolve();
-  const enSerie = (tarea) => (cadena = cadena.then(tarea, tarea));
-
-  async function leerTodas() {
-    try {
-      return JSON.parse(await readFile(archivo, 'utf8'));
-    } catch (error) {
-      if (error.code === 'ENOENT') return [];
-      throw error;
-    }
-  }
-
+export function crearAlmacenSolicitudes(coleccion) {
+  const leerTodas = () => coleccion.todos();
   return {
     leerTodas,
     async dePieza(piezaId) {
       return (await leerTodas()).filter((s) => s.piezaId === piezaId);
     },
-    // Devuelve { creada: boolean, solicitud }.
-    agregar(solicitud) {
-      return enSerie(async () => {
-        const todas = await leerTodas();
-        const existente = todas.find((s) => s.id === solicitud.id);
-        if (existente) return { creada: false, solicitud: existente };
-        todas.push(solicitud);
-        const temporal = `${archivo}.tmp`;
-        await writeFile(temporal, JSON.stringify(todas, null, 2));
-        await rename(temporal, archivo);
-        return { creada: true, solicitud };
-      });
+    // Devuelve { creada: boolean, solicitud }. Un id repetido nunca se guarda dos veces.
+    async agregar(solicitud) {
+      const { creado, valor } = await coleccion.agregarSiNoExiste(solicitud.id, solicitud);
+      return { creada: creado, solicitud: valor };
     },
   };
 }

@@ -1,7 +1,7 @@
 # Reporte de pruebas — Aelyr PWA (Fase 12)
 
 **Herramientas:** `node:test` (unitarias e integración, `npm test`), Chrome 13x con Playwright en modo headless (390×844, red sin conexión simulada), servidor local (`npm start`) y simulación de GitHub Pages bajo subruta (`npm run pages:local`).
-**Pendiente manual:** Lighthouse (pestaña Lighthouse de DevTools), instalación en teléfono Android real y push real con claves VAPID. Las capturas están en `docs/evidencias/`.
+**Pendiente manual:** instalación en un teléfono Android real y push real con claves VAPID en el servidor publicado. Las capturas están en `docs/evidencias/`.
 
 Estado: **aprobado**, **fallido** o **bloqueado**. Fecha de ejecución: 7 de diciembre de 2026.
 
@@ -22,13 +22,15 @@ Estado: **aprobado**, **fallido** o **bloqueado**. Fecha de ejecución: 7 de dic
 | CP-13 | C8 Sin duplicados | Mismo `id` enviado por `sync` y `online` (dos POST simultáneos y uno más) | Una sola solicitud en el servidor (201 y luego 200) | 1 registro | aprobado | `tests/servidor.test.js`, `tests/cola.test.js` |
 | CP-14 | C8 Safari sin SyncManager | `tests/cola.test.js` | Usa el respaldo `online` | Pasa | aprobado | `npm test` |
 | CP-15 | C8 Pages sin servidor | POST responde 404/405 | La solicitud se conserva; un 400 se descarta | Pasa | aprobado | `npm test` |
-| CP-16 | C9 Aviso de versión | Cambiar `VERSION` en `sw.js`, recargar | Aparece «Hay una versión nueva de Aelyr · Actualizar»; al tocar se recarga y se borran cachés viejas | Lógica cubierta en `tests/sw.test.js`; falta prueba manual en teléfono | bloqueado | — |
+| CP-16 | C9 Aviso de versión | Con la app abierta, cambiar `VERSION` en `sw.js` y buscar actualización | Aparece «Hay una versión nueva de Aelyr · Actualizar»; al tocar se recarga y se borran cachés viejas | Aviso visible; tras actualizar solo quedan las cachés `-v7-prueba` | aprobado | `9-aviso-version.png` |
 | CP-17 | C10 Push | `tests/push.test.js` | Clave pública, suscripción validada, envío con token, texto «Aelyr · Pieza por aprobar» con marca y pieza, limpieza de suscripciones 410 | Pasa (servicio push simulado) | aprobado | `npm test` |
 | CP-18 | C10 Push real | `npm run vapid`, activar avisos en Home, `npm run push:demo` | Llega la notificación y al tocarla abre la ficha | Requiere navegador con permisos y claves propias | bloqueado | — |
 | CP-19 | C11 Cámara negada | En la ficha, «Tomar foto» sin permiso | Mensaje claro y alternativa «Elegir foto» | «No diste permiso…»; la foto de galería se guardó | aprobado | revisión headless, `tests/dispositivo.test.js` |
 | CP-20 | C11 Compartir | `tests/dispositivo.test.js` | Web Share; si no existe, copia el enlace | Pasa | aprobado | `npm test` |
 | CP-21 | C12 Subruta Pages | `npm run pages:local`, abrir `/aelyr-pwa/` | Carga, manifiesto válido, SW con scope `/aelyr-pwa/`, offline | Todo correcto | aprobado | revisión headless |
 | CP-22 | Seguridad | Revisar el repositorio | Sin `.env`, claves VAPID ni token en Git | `.env` en `.gitignore`; solo `.env.example` | aprobado | `git ls-files` |
-| CP-23 | Calidad | Lighthouse en Chrome | PWA instalable, accesibilidad ≥ 90 | Pendiente de ejecutar a mano | bloqueado | — |
+| CP-23 | Calidad | Lighthouse 12 en modo móvil sobre `npm start` | Accesibilidad ≥ 90 | Rendimiento 84, Accesibilidad 100, Buenas prácticas 100, SEO 100 | aprobado | `lighthouse.report.html` |
+| CP-24 | C8 Sin duplicados en Vercel | `tests/coleccion.test.js`: el mismo id llega a la vez con Redis | Una sola solicitud (HSETNX atómico) | Pasa | aprobado | `npm test` |
+| CP-25 | C12 GitHub Pages + servidor | `tests/servidor.test.js` y `tests/sw.test.js` | La API acepta CORS solo de `kylianmbappe2.github.io`; desde Pages la app usa el servidor publicado | Pasa | aprobado | `npm test` |
 
-Resultado de `npm test`: 31 pruebas, 31 aprobadas, 0 fallidas.
+Resultado de `npm test`: 36 pruebas, 36 aprobadas, 0 fallidas.

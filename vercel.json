@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "outputDirectory": "public",
+  "functions": {
+    "api/index.js": { "includeFiles": "{data/marcas.json,data/piezas.json,public/js/plantilla-ficha.js,public/js/formato.js}" }
+  },
+  "rewrites": [
+    { "source": "/api/:ruta*", "destination": "/api/index" },
+    { "source": "/pieza/:id", "destination": "/api/index" }
+  ],
+  "headers": [
+    { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+  ]
+}

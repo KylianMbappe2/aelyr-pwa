@@ -8,8 +8,12 @@ import { crearDatos } from './datos.js';
 import { crearAlmacenSolicitudes, validarSolicitud } from './solicitudes.js';
 import { paginaFicha, paginaNoEncontrada } from './ficha.js';
 import { crearPush, mensajeDePieza, pushConfigurado } from './push.js';
+import { crearColeccion } from './coleccion.js';
 
 const raiz = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+// En Vercel el disco es de solo lectura salvo /tmp.
+const carpetaDatos = process.env.VERCEL ? '/tmp/aelyr-pwa' : path.join(raiz, 'data');
+const ORIGENES_POR_DEFECTO = 'https://kylianmbappe2.github.io';
 
 function tokenValido(recibido, esperado) {
   if (!esperado || !recibido) return false;
@@ -19,18 +23,33 @@ function tokenValido(recibido, esperado) {
 }
 
 export function createApp({
-  archivoSolicitudes = path.join(raiz, 'data', 'solicitudes.json'),
-  archivoSuscripciones = path.join(raiz, 'data', 'suscripciones.json'),
+  archivoSolicitudes = path.join(carpetaDatos, 'solicitudes.json'),
+  archivoSuscripciones = path.join(carpetaDatos, 'suscripciones.json'),
   env = process.env,
   enviarPush,
 } = {}) {
   const app = express();
-  const push = crearPush({ archivo: archivoSuscripciones, env, ...(enviarPush ? { enviar: enviarPush } : {}) });
-  const solicitudes = crearAlmacenSolicitudes(archivoSolicitudes);
+  const push = crearPush({
+    coleccion: crearColeccion('suscripciones', { archivo: archivoSuscripciones, env }),
+    env,
+    ...(enviarPush ? { enviar: enviarPush } : {}),
+  });
+  const solicitudes = crearAlmacenSolicitudes(crearColeccion('solicitudes', { archivo: archivoSolicitudes, env }));
+  const origenes = new Set((env.ORIGENES_PERMITIDOS || ORIGENES_POR_DEFECTO).split(',').map((o) => o.trim()).filter(Boolean));
   const datos = crearDatos(solicitudes);
 
   app.disable('x-powered-by');
   app.use(express.json({ limit: '64kb' }));
+
+  // CORS solo para la API y solo para los orígenes permitidos (la app publicada en GitHub Pages).
+  app.use('/api', (req, res, siguiente) => {
+    const origen = req.get('origin');
+    if (origen && origenes.has(origen)) {
+      res.set({ 'Access-Control-Allow-Origin': origen, Vary: 'Origin', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' });
+    }
+    if (req.method === 'OPTIONS') return res.sendStatus(204);
+    siguiente();
+  });
 
   app.get('/api/salud', (_req, res) => res.json({ ok: true }));
 

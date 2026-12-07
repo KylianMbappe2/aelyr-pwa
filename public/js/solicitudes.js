@@ -1,10 +1,11 @@
 // Solicitudes sobre una pieza (aprobar / pedir cambios) con cola offline y Background Sync.
 import './esquema-db.js';
 import './cola.js';
+import { urlApi } from './servidor.js';
 
 const cola = globalThis.AelyrCola;
-// Relativa a este módulo: funciona igual desde index.html y desde la ficha SSR (/pieza/:id).
-export const URL_SOLICITUDES = new URL('../api/solicitudes', import.meta.url).href;
+// Mismo servidor desde index.html, la ficha SSR (/pieza/:id) y GitHub Pages (ver config.js).
+export const URL_SOLICITUDES = urlApi('solicitudes');
 export const MAX_TEXTO = 500;
 
 export function crearSolicitud({ piezaId, tipo, texto = '', autor = '' }, ahora = new Date()) {
