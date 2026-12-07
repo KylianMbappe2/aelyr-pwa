@@ -186,3 +186,5 @@ textarea { min-height: 110px; resize: vertical; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+button.tarjeta { width: 100%; text-align: left; cursor: pointer; color: inherit; font: inherit; }

@@ -33,3 +33,33 @@ test('sw.js se sirve sin caché HTTP y offline.html existe', async () => {
     await cerrar();
   }
 });
+
+test('API de marcas y piezas, con filtro por marca y mes', async () => {
+  const { base, cerrar } = await levantar();
+  try {
+    const marcas = await (await fetch(`${base}/api/marcas`)).json();
+    assert.ok(marcas.length >= 3);
+    const piezas = await (await fetch(`${base}/api/piezas?marca=cafe-luna&mes=2026-12`)).json();
+    assert.ok(piezas.length > 0);
+    assert.ok(piezas.every((p) => p.marcaId === 'cafe-luna' && p.fecha.startsWith('2026-12')));
+    assert.equal((await fetch(`${base}/api/piezas/no-existe`)).status, 404);
+  } finally {
+    await cerrar();
+  }
+});
+
+test('la ficha SSR llega renderizada desde el servidor', async () => {
+  const { base, cerrar } = await levantar();
+  try {
+    const respuesta = await fetch(`${base}/pieza/luna-ponche-navideno`);
+    assert.equal(respuesta.status, 200);
+    const html = await respuesta.text();
+    assert.match(html, /<article id="ficha" class="ficha" data-pieza-id="luna-ponche-navideno">/);
+    assert.match(html, /Ponche navideño de la casa/);
+    assert.match(html, /href="\.\.\/css\/app\.css"/);
+    assert.match(html, /src="\.\.\/js\/ficha\.js"/);
+    assert.equal((await fetch(`${base}/pieza/no-existe`)).status, 404);
+  } finally {
+    await cerrar();
+  }
+});

@@ -1,13 +1,6 @@
-// Arranque de Aelyr PWA: monta el shell, registra el service worker y marca la sección activa.
-const contenido = document.getElementById('contenido');
-
-function marcarSeccion() {
-  const seccion = (location.hash.replace(/^#\/?/, '').split('/')[0]) || 'inicio';
-  for (const enlace of document.querySelectorAll('#menu a')) {
-    if (enlace.dataset.seccion === seccion) enlace.setAttribute('aria-current', 'page');
-    else enlace.removeAttribute('aria-current');
-  }
-}
+// Arranque de Aelyr PWA: registra el service worker y monta el enrutador de vistas CSR.
+import { iniciarRouter } from './router.js';
+import { vistaInicio, vistaCalendario, vistaMarcas, vistaPieza, vistaNoEncontrada } from './vistas.js';
 
 async function registrarServiceWorker() {
   if (!('serviceWorker' in navigator)) return null;
@@ -19,7 +12,11 @@ async function registrarServiceWorker() {
   }
 }
 
-contenido.innerHTML = '<h1>Aelyr</h1><p class="sub">Calendario de contenido de tu agencia.</p>';
-addEventListener('hashchange', marcarSeccion);
-marcarSeccion();
+iniciarRouter({
+  inicio: vistaInicio,
+  calendario: vistaCalendario,
+  marcas: vistaMarcas,
+  pieza: vistaPieza,
+  'no-encontrada': vistaNoEncontrada,
+}, document.getElementById('contenido'));
 registrarServiceWorker();
