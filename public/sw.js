@@ -1,6 +1,12 @@
 // Service worker de Aelyr PWA.
-const VERSION = 'v1';
-const CACHE_SHELL = `aelyr-shell-${VERSION}`;
+// Cache First: shell (HTML, CSS, JS, manifiesto). Network First: /api y data/*.json, fichas SSR /pieza/:id.
+// Stale-While-Revalidate: imágenes. Sin red y sin copia: offline.html.
+importScripts('./js/sw-utils.js');
+
+const VERSION = 'v2';
+const CACHES = self.AelyrSW.nombresCache(VERSION);
+const ESPERA_RED_MS = 4000;
+
 const SHELL = [
   './',
   './index.html',
@@ -8,28 +14,124 @@ const SHELL = [
   './manifest.json',
   './css/app.css',
   './js/app.js',
+  './js/api.js',
+  './js/calendario.js',
+  './js/db.js',
+  './js/formato.js',
+  './js/instalar.js',
+  './js/plantilla-ficha.js',
+  './js/prefs.js',
+  './js/router.js',
+  './js/splash.js',
+  './js/sw-utils.js',
+  './js/vistas.js',
+  './js/ficha.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './icons/favicon-32.png',
 ];
+const DATOS_INICIALES = ['./data/marcas.json', './data/piezas.json'];
+
+const alcance = new URL(self.registration.scope);
 
 self.addEventListener('install', (evento) => {
-  evento.waitUntil(caches.open(CACHE_SHELL).then((cache) => cache.addAll(SHELL)));
+  evento.waitUntil((async () => {
+    const shell = await caches.open(CACHES.shell);
+    await shell.addAll(SHELL);
+    // Los datos iniciales ayudan a abrir el calendario sin conexión desde la primera visita.
+    const datos = await caches.open(CACHES.datos);
+    await Promise.all(DATOS_INICIALES.map((url) => datos.add(url).catch(() => {})));
+  })());
 });
 
 self.addEventListener('activate', (evento) => {
-  evento.waitUntil(
-    caches.keys()
-      .then((nombres) => Promise.all(nombres.filter((n) => n !== CACHE_SHELL).map((n) => caches.delete(n))))
-      .then(() => self.clients.claim()),
-  );
+  evento.waitUntil((async () => {
+    const obsoletas = self.AelyrSW.cachesObsoletas(await caches.keys(), VERSION);
+    await Promise.all(obsoletas.map((nombre) => caches.delete(nombre)));
+    await self.clients.claim();
+  })());
 });
 
+function conMarcaDeCache(respuesta) {
+  const encabezados = new Headers(respuesta.headers);
+  encabezados.set('X-Aelyr-Cache', '1');
+  return new Response(respuesta.body, { status: respuesta.status, statusText: respuesta.statusText, headers: encabezados });
+}
+
+function redConLimite(peticion) {
+  return Promise.race([
+    fetch(peticion),
+    new Promise((_, rechazar) => setTimeout(() => rechazar(new Error('tiempo agotado')), ESPERA_RED_MS)),
+  ]);
+}
+
+async function cacheFirst(peticion) {
+  const guardada = await caches.match(peticion, { ignoreSearch: true });
+  if (guardada) return guardada;
+  const respuesta = await fetch(peticion);
+  if (respuesta.ok) (await caches.open(CACHES.shell)).put(peticion, respuesta.clone());
+  return respuesta;
+}
+
+async function networkFirst(peticion, nombreCache, respaldo) {
+  const cache = await caches.open(nombreCache);
+  try {
+    const respuesta = await redConLimite(peticion);
+    if (respuesta.ok) await cache.put(peticion, respuesta.clone());
+    return respuesta;
+  } catch (error) {
+    const guardada = await cache.match(peticion);
+    if (guardada) return conMarcaDeCache(guardada);
+    if (respaldo) return respaldo();
+    throw error;
+  }
+}
+
+async function staleWhileRevalidate(peticion, evento) {
+  const cache = await caches.open(CACHES.imagenes);
+  const guardada = await caches.match(peticion);
+  const actualizar = fetch(peticion)
+    .then((respuesta) => {
+      if (respuesta.ok) cache.put(peticion, respuesta.clone());
+      return respuesta;
+    })
+    .catch(() => guardada);
+  if (guardada) {
+    evento.waitUntil(actualizar);
+    return guardada;
+  }
+  return actualizar;
+}
+
+const paginaOffline = () => caches.match('./offline.html');
+
 self.addEventListener('fetch', (evento) => {
-  if (evento.request.method !== 'GET') return;
-  evento.respondWith(
-    caches.match(evento.request).then((guardada) =>
-      guardada || fetch(evento.request).catch(() =>
-        evento.request.mode === 'navigate' ? caches.match('./offline.html') : Response.error()),
-    ),
-  );
+  const peticion = evento.request;
+  const url = new URL(peticion.url);
+  const mismoOrigen = url.origin === alcance.origin && url.pathname.startsWith(alcance.pathname);
+  const ruta = mismoOrigen ? url.pathname.slice(alcance.pathname.length) : '';
+  const estrategia = self.AelyrSW.estrategiaPara({ ruta, metodo: peticion.method, modo: peticion.mode, mismoOrigen });
+
+  switch (estrategia) {
+    case 'cache-first':
+      evento.respondWith(cacheFirst(peticion));
+      break;
+    case 'network-first':
+      evento.respondWith(networkFirst(peticion, CACHES.datos));
+      break;
+    case 'pagina':
+      evento.respondWith(networkFirst(peticion, CACHES.paginas, paginaOffline));
+      break;
+    case 'swr':
+      evento.respondWith(staleWhileRevalidate(peticion, evento));
+      break;
+    case 'navegacion':
+      // Navegación dentro de la app (./, ./index.html, ?source=pwa…): el shell guardado.
+      evento.respondWith(
+        caches.match('./index.html').then((shell) => shell || fetch(peticion)).catch(paginaOffline),
+      );
+      break;
+    default:
+      break; // 'red': el navegador la atiende normalmente
+  }
 });

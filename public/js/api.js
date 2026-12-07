@@ -9,6 +9,8 @@ async function json(url) {
   const respuesta = await fetch(url, { headers: { Accept: 'application/json' } });
   const tipo = respuesta.headers.get('content-type') ?? '';
   if (!respuesta.ok || !tipo.includes('json')) throw new Error(`${url}: ${respuesta.status}`);
+  // El service worker marca con X-Aelyr-Cache las respuestas que salen de su caché (Network First sin red).
+  if (respuesta.headers.get('X-Aelyr-Cache')) origenUltimo = 'local';
   return respuesta.json();
 }
 
@@ -22,8 +24,8 @@ async function primeroQueResponda(urls) {
 
 async function conRespaldo(almacen, urls) {
   try {
-    const datos = await primeroQueResponda(urls);
     origenUltimo = 'red';
+    const datos = await primeroQueResponda(urls);
     reemplazarTodos(almacen, datos).catch((error) => console.warn('No se guardó en IndexedDB', error));
     return datos;
   } catch (error) {
