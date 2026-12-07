@@ -41,3 +41,11 @@ test('todos los archivos del shell precargado existen', async () => {
   const modulos = (await import('node:fs')).readdirSync(new URL('../public/js/', import.meta.url));
   for (const m of modulos) assert.ok(lista.includes(`js/${m}`), `falta precargar js/${m}`);
 });
+
+test('la versión nueva espera al usuario: skipWaiting solo con el mensaje SKIP_WAITING', async () => {
+  const sw = await readFile(new URL('../public/sw.js', import.meta.url), 'utf8');
+  const install = sw.slice(sw.indexOf("addEventListener('install'"), sw.indexOf("addEventListener('message'"));
+  assert.doesNotMatch(install, /skipWaiting/);
+  assert.match(sw, /SKIP_WAITING'\) self\.skipWaiting\(\)/);
+  assert.match(sw, /const VERSION = 'v\d+'/);
+});
