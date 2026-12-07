@@ -1,11 +1,26 @@
 // Vistas CSR de Aelyr. Cada vista escribe solo dentro de #contenido.
-import { obtenerMarcas, obtenerPiezas, obtenerPieza } from './api.js';
+import { obtenerMarcas, obtenerPiezas, obtenerPieza, origenDatos } from './api.js';
 import { agruparPiezas, claveMes, diasDeSemana, moverMes, proximasPiezas } from './calendario.js';
 import { ESTADOS, MESES, claveHoy, escaparHtml as e, formatoHora, nombreDia } from './formato.js';
 import { plantillaFicha } from './plantilla-ficha.js';
 import { estadoInstalacion, pedirInstalacion } from './instalar.js';
+import { prefs } from './prefs.js';
 
-const estado = { marcaId: null, modo: 'mes', mes: null };
+// Estado de la interfaz respaldado por localStorage (marca activa, semana/mes y mes visto).
+const estado = {
+  get marcaId() { return prefs.marcaActiva; },
+  set marcaId(id) { prefs.marcaActiva = id; },
+  get modo() { return prefs.modoCalendario; },
+  set modo(modo) { prefs.modoCalendario = modo; },
+  get mes() { return prefs.mesVisto; },
+  set mes(mes) { prefs.mesVisto = mes; },
+};
+
+function avisoOrigen() {
+  return origenDatos() === 'local'
+    ? '<p class="aviso alerta">Sin conexión: estás viendo la copia guardada en este dispositivo.</p>'
+    : '';
+}
 
 function filaPieza(pieza, marca) {
   return `
@@ -55,6 +70,7 @@ export async function vistaInicio(contenedor, _params, sigueVigente) {
 
   function pintar() {
     contenedor.innerHTML = `
+      ${avisoOrigen()}
       <h1>${saludo()}</h1>
       <p class="sub">${marca ? `Trabajando con <b>${e(marca.nombre)}</b>` : 'Todas las marcas de la agencia'} · <a href="#/marcas">cambiar</a></p>
 
@@ -108,6 +124,7 @@ export async function vistaCalendario(contenedor, _params, sigueVigente) {
       : `<p class="vacio">No hay piezas ${estado.modo === 'mes' ? 'este mes' : 'esta semana'}.</p>`;
     const titulo = estado.modo === 'mes' ? `${MESES[mes][0].toUpperCase()}${MESES[mes].slice(1)} ${anio}` : `Semana del ${+dias[0].slice(8)} de ${MESES[+dias[0].slice(5, 7) - 1]}`;
     contenedor.innerHTML = `
+      ${avisoOrigen()}
       <h1>Calendario</h1>
       <p class="sub">${marca ? e(marca.nombre) : 'Todas las marcas'} · <a href="#/marcas">cambiar</a></p>
       <div class="navegacion-mes">
