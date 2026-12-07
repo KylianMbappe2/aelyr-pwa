@@ -1,4 +1,4 @@
-// Arranque de Aelyr PWA: monta el shell y marca la sección activa del menú.
+// Arranque de Aelyr PWA: monta el shell, registra el service worker y marca la sección activa.
 const contenido = document.getElementById('contenido');
 
 function marcarSeccion() {
@@ -9,6 +9,17 @@ function marcarSeccion() {
   }
 }
 
+async function registrarServiceWorker() {
+  if (!('serviceWorker' in navigator)) return null;
+  try {
+    return await navigator.serviceWorker.register('./sw.js', { scope: './' });
+  } catch (error) {
+    console.warn('No se pudo registrar el service worker', error);
+    return null;
+  }
+}
+
 contenido.innerHTML = '<h1>Aelyr</h1><p class="sub">Calendario de contenido de tu agencia.</p>';
 addEventListener('hashchange', marcarSeccion);
 marcarSeccion();
+registrarServiceWorker();
