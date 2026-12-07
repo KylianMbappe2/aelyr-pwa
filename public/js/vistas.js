@@ -3,6 +3,7 @@ import { obtenerMarcas, obtenerPiezas, obtenerPieza, origenDatos } from './api.j
 import { agruparPiezas, claveMes, diasDeSemana, moverMes, proximasPiezas } from './calendario.js';
 import { ESTADOS, MESES, claveHoy, escaparHtml as e, formatoHora, nombreDia } from './formato.js';
 import { plantillaFicha } from './plantilla-ficha.js';
+import { hidratarFicha } from './ficha-acciones.js';
 import { estadoInstalacion, pedirInstalacion } from './instalar.js';
 import { prefs } from './prefs.js';
 
@@ -187,6 +188,7 @@ export async function vistaPieza(contenedor, { id }, sigueVigente) {
   }
   contenedor.onclick = null;
   contenedor.innerHTML = plantillaFicha(pieza, marcas.find((m) => m.id === pieza.marcaId));
+  hidratarFicha(contenedor.querySelector('#ficha'));
 }
 
 export async function vistaNoEncontrada(contenedor) {

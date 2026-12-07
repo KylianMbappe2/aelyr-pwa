@@ -1,9 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { createApp } from '../server/index.js';
 
 export async function levantar() {
-  const servidor = createApp().listen(0);
+  const carpeta = await mkdtemp(path.join(tmpdir(), 'aelyr-pwa-'));
+  const servidor = createApp({ archivoSolicitudes: path.join(carpeta, 'solicitudes.json') }).listen(0);
   await new Promise((r) => servidor.once('listening', r));
   const base = `http://127.0.0.1:${servidor.address().port}`;
   return { base, cerrar: () => new Promise((r) => servidor.close(r)) };
@@ -59,6 +63,42 @@ test('la ficha SSR llega renderizada desde el servidor', async () => {
     assert.match(html, /href="\.\.\/css\/app\.css"/);
     assert.match(html, /src="\.\.\/js\/ficha\.js"/);
     assert.equal((await fetch(`${base}/pieza/no-existe`)).status, 404);
+  } finally {
+    await cerrar();
+  }
+});
+
+test('una solicitud repetida (sync + online) se guarda una sola vez y cambia el estado de la pieza', async () => {
+  const { base, cerrar } = await levantar();
+  try {
+    const solicitud = {
+      id: crypto.randomUUID(), piezaId: 'luna-ponche-navideno', tipo: 'aprobar', texto: '', autor: 'Jonathan', fecha: new Date().toISOString(),
+    };
+    const enviar = () => fetch(`${base}/api/solicitudes`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(solicitud),
+    });
+    const [a, b] = await Promise.all([enviar(), enviar()]);
+    assert.deepEqual([a.status, b.status].sort(), [200, 201]);
+    assert.equal((await enviar()).status, 200);
+    const lista = await (await fetch(`${base}/api/piezas/luna-ponche-navideno/solicitudes`)).json();
+    assert.equal(lista.length, 1);
+    const pieza = await (await fetch(`${base}/api/piezas/luna-ponche-navideno`)).json();
+    assert.equal(pieza.estado, 'aprobada');
+  } finally {
+    await cerrar();
+  }
+});
+
+test('el servidor rechaza solicitudes inválidas', async () => {
+  const { base, cerrar } = await levantar();
+  try {
+    const enviar = (cuerpo) => fetch(`${base}/api/solicitudes`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo),
+    });
+    const fecha = new Date().toISOString();
+    assert.equal((await enviar({ id: 'x', piezaId: 'luna-ponche-navideno', tipo: 'aprobar', fecha })).status, 400);
+    assert.equal((await enviar({ id: crypto.randomUUID(), piezaId: 'no-existe', tipo: 'aprobar', fecha })).status, 400);
+    assert.equal((await enviar({ id: crypto.randomUUID(), piezaId: 'luna-ponche-navideno', tipo: 'cambios', texto: ' ', fecha })).status, 400);
   } finally {
     await cerrar();
   }
