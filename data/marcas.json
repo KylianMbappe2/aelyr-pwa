@@ -1,0 +1,38 @@
+[
+  {
+    "id": "cafe-luna",
+    "nombre": "Café Luna",
+    "rubro": "Cafetería de especialidad",
+    "ciudad": "San Juan del Río, Qro.",
+    "tono": "Cercano, cálido y con humor suave. Habla de tú.",
+    "redes": ["Instagram", "TikTok"],
+    "color": "#f2c46d"
+  },
+  {
+    "id": "clinica-sonrie",
+    "nombre": "Clínica Dental Sonríe",
+    "rubro": "Salud dental familiar",
+    "ciudad": "Querétaro, Qro.",
+    "tono": "Profesional y tranquilizador; explica sin tecnicismos. Habla de usted.",
+    "redes": ["Facebook", "Instagram"],
+    "color": "#8ea2ff"
+  },
+  {
+    "id": "forja-gym",
+    "nombre": "Forja Gym",
+    "rubro": "Gimnasio y entrenamiento funcional",
+    "ciudad": "Tequisquiapan, Qro.",
+    "tono": "Directo y motivador, frases cortas. Habla de tú.",
+    "redes": ["Instagram", "TikTok", "Facebook"],
+    "color": "#ff8a8a"
+  },
+  {
+    "id": "libreria-paramo",
+    "nombre": "Librería Páramo",
+    "rubro": "Librería independiente y foro cultural",
+    "ciudad": "San Juan del Río, Qro.",
+    "tono": "Literario y curioso, con recomendaciones personales.",
+    "redes": ["Instagram", "Facebook"],
+    "color": "#7dd3a3"
+  }
+]
