@@ -1,6 +1,7 @@
 // IndexedDB de Aelyr: copia local de marcas y piezas, cola de solicitudes y fotos de material.
-export const NOMBRE_DB = 'aelyr';
-export const VERSION_DB = 1;
+import './esquema-db.js';
+
+const { NOMBRE, VERSION, crearEsquema } = globalThis.AelyrDB;
 
 function promesa(peticion) {
   return new Promise((resolver, rechazar) => {
@@ -21,18 +22,8 @@ let conexion = null;
 
 export function abrirDB() {
   if (conexion) return conexion;
-  const peticion = indexedDB.open(NOMBRE_DB, VERSION_DB);
-  peticion.onupgradeneeded = () => {
-    const db = peticion.result;
-    if (!db.objectStoreNames.contains('marcas')) db.createObjectStore('marcas', { keyPath: 'id' });
-    if (!db.objectStoreNames.contains('piezas')) {
-      db.createObjectStore('piezas', { keyPath: 'id' }).createIndex('marcaId', 'marcaId');
-    }
-    if (!db.objectStoreNames.contains('cola')) db.createObjectStore('cola', { keyPath: 'id' });
-    if (!db.objectStoreNames.contains('materiales')) {
-      db.createObjectStore('materiales', { keyPath: 'id' }).createIndex('piezaId', 'piezaId');
-    }
-  };
+  const peticion = indexedDB.open(NOMBRE, VERSION);
+  peticion.onupgradeneeded = () => crearEsquema(peticion.result);
   conexion = promesa(peticion);
   conexion.catch(() => { conexion = null; });
   return conexion;

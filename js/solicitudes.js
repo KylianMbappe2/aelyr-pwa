@@ -1,0 +1,73 @@
+// Solicitudes sobre una pieza (aprobar / pedir cambios) con cola offline y Background Sync.
+import './esquema-db.js';
+import './cola.js';
+
+const cola = globalThis.AelyrCola;
+// Relativa a este módulo: funciona igual desde index.html y desde la ficha SSR (/pieza/:id).
+export const URL_SOLICITUDES = new URL('../api/solicitudes', import.meta.url).href;
+export const MAX_TEXTO = 500;
+
+export function crearSolicitud({ piezaId, tipo, texto = '', autor = '' }, ahora = new Date()) {
+  if (!['aprobar', 'cambios'].includes(tipo)) throw new Error('Tipo de solicitud inválido');
+  const limpio = String(texto).trim().slice(0, MAX_TEXTO);
+  if (tipo === 'cambios' && !limpio) throw new Error('Describe los cambios que necesitas.');
+  return {
+    id: crypto.randomUUID(),
+    piezaId,
+    tipo,
+    texto: limpio,
+    autor: String(autor).trim().slice(0, 60) || 'Equipo',
+    fecha: ahora.toISOString(),
+  };
+}
+
+export const pendientes = () => cola.pendientes();
+
+export async function pendientesDe(piezaId) {
+  return (await cola.pendientes()).filter((s) => s.piezaId === piezaId);
+}
+
+function avisar(resultado) {
+  dispatchEvent(new CustomEvent('aelyr:solicitudes', { detail: resultado }));
+}
+
+export async function enviarPendientes() {
+  const resultado = await cola.enviarPendientes(URL_SOLICITUDES);
+  avisar(resultado);
+  return resultado;
+}
+
+/**
+ * Guarda la solicitud en IndexedDB y programa su envío:
+ * con Background Sync si existe (Chrome/Android); si no (Safari), al volver el evento `online`.
+ * Si hay red, además intenta enviarla de inmediato. El servidor ignora ids repetidos.
+ */
+export async function encolarSolicitud(solicitud, entorno = globalThis) {
+  await cola.agregar(solicitud);
+  let mecanismo = 'online';
+  try {
+    const listo = entorno.navigator?.serviceWorker?.ready;
+    // `ready` no se resuelve nunca si el SW no se registró: se limita la espera.
+    const registro = listo && await Promise.race([listo, new Promise((r) => setTimeout(() => r(null), 1500))]);
+    if (registro && 'sync' in registro && 'SyncManager' in entorno) {
+      await registro.sync.register(cola.TAG_SYNC);
+      mecanismo = 'sync';
+    }
+  } catch {
+    mecanismo = 'online';
+  }
+  if (entorno.navigator?.onLine !== false) await enviarPendientes();
+  return mecanismo;
+}
+
+let escuchando = false;
+export function iniciarReintentos() {
+  if (escuchando) return;
+  escuchando = true;
+  // Respaldo para navegadores sin SyncManager y para cuando la app está abierta al volver la red.
+  addEventListener('online', () => enviarPendientes());
+  navigator.serviceWorker?.addEventListener('message', (evento) => {
+    if (evento.data?.tipo === 'solicitudes-enviadas') avisar(evento.data.resultado);
+  });
+  if (navigator.onLine) enviarPendientes();
+}
