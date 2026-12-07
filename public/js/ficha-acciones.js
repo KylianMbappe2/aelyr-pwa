@@ -2,6 +2,8 @@
 // Aquí solo se agregan comportamientos; no se vuelve a pintar el contenido de la pieza.
 import { ESTADOS, escaparHtml as e } from './formato.js';
 import { prefs } from './prefs.js';
+import { hidratarMaterial } from './material.js';
+import { compartir } from './dispositivo.js';
 import { MAX_TEXTO, crearSolicitud, encolarSolicitud, enviarPendientes, pendientesDe } from './solicitudes.js';
 
 const urlApi = (ruta) => new URL(`../api/${ruta}`, import.meta.url).href;
@@ -129,7 +131,30 @@ export function hidratarSolicitudes(articulo) {
   if (navigator.onLine) enviarPendientes().catch(() => {});
 }
 
+function hidratarCompartir(articulo) {
+  if (articulo.querySelector('[data-compartir]')) return;
+  const titulo = articulo.querySelector('h1')?.textContent ?? 'Pieza de Aelyr';
+  const pills = articulo.querySelector('.pills');
+  const boton = document.createElement('button');
+  boton.type = 'button';
+  boton.className = 'boton';
+  boton.dataset.compartir = '';
+  boton.textContent = 'Compartir pieza';
+  const estado = document.createElement('p');
+  estado.className = 'sub';
+  estado.setAttribute('role', 'status');
+  boton.addEventListener('click', async () => {
+    const resultado = await compartir({ titulo, texto: `Revisa «${titulo}» en Aelyr`, url: location.href });
+    estado.textContent = { copiado: 'Enlace copiado.', 'sin-soporte': `Copia este enlace: ${location.href}` }[resultado] ?? '';
+  });
+  pills.after(boton, estado);
+}
+
+// Hidrata la ficha: no vuelve a pintar el contenido, solo agrega los comportamientos.
 export function hidratarFicha(articulo) {
-  if (!articulo) return;
+  if (!articulo || articulo.dataset.hidratada) return;
+  articulo.dataset.hidratada = '1';
+  hidratarCompartir(articulo);
+  hidratarMaterial(articulo);
   hidratarSolicitudes(articulo);
 }
