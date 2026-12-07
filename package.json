@@ -1,0 +1,29 @@
+{
+  "name": "aelyr-pwa",
+  "version": "1.0.0",
+  "description": "Aelyr como Aplicación Web Progresiva: calendario de contenido, fichas de pieza y marcas",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test \"tests/**/*.test.js\"",
+    "iconos": "node scripts/generar-iconos.js",
+    "datos": "node scripts/copiar-datos.js",
+    "vapid": "node scripts/generar-vapid.js",
+    "push:demo": "node scripts/enviar-push.js",
+    "pages:local": "node scripts/servidor-pages-local.js"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "express": "^5.3.0",
+    "web-push": "^4.0.0"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "^6.2.9",
+    "sharp": "^0.35.6"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "private": true
+}

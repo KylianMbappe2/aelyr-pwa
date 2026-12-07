@@ -1,0 +1,7 @@
+node_modules
+.env
+.env.*
+!.env.example
+data/solicitudes.json
+data/suscripciones.json
+.DS_Store
