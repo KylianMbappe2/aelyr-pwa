@@ -6,7 +6,7 @@ import { hidratarMaterial } from './material.js';
 import { compartir } from './dispositivo.js';
 import { MAX_TEXTO, crearSolicitud, encolarSolicitud, enviarPendientes, pendientesDe } from './solicitudes.js';
 
-const urlApi = (ruta) => new URL(`../api/${ruta}`, import.meta.url).href;
+import { urlApi, urlFichaSSR } from './servidor.js';
 
 function fechaCorta(iso) {
   return new Date(iso).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -144,8 +144,10 @@ function hidratarCompartir(articulo) {
   estado.className = 'sub';
   estado.setAttribute('role', 'status');
   boton.addEventListener('click', async () => {
-    const resultado = await compartir({ titulo, texto: `Revisa «${titulo}» en Aelyr`, url: location.href });
-    estado.textContent = { copiado: 'Enlace copiado.', 'sin-soporte': `Copia este enlace: ${location.href}` }[resultado] ?? '';
+    // Se comparte la ficha SSR: quien la abra la ve completa aunque no tenga la app.
+    const url = urlFichaSSR(articulo.dataset.piezaId);
+    const resultado = await compartir({ titulo, texto: `Revisa «${titulo}» en Aelyr`, url });
+    estado.textContent = { copiado: 'Enlace copiado.', 'sin-soporte': `Copia este enlace: ${url}` }[resultado] ?? '';
   });
   pills.after(boton, estado);
 }

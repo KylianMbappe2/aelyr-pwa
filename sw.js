@@ -1,9 +1,9 @@
 // Service worker de Aelyr PWA.
 // Cache First: shell (HTML, CSS, JS, manifiesto). Network First: /api y data/*.json, fichas SSR /pieza/:id.
 // Stale-While-Revalidate: imágenes. Sin red y sin copia: offline.html.
-importScripts('./js/sw-utils.js', './js/esquema-db.js', './js/cola.js');
+importScripts('./js/sw-utils.js', './js/esquema-db.js', './js/cola.js', './js/config.js');
 
-const VERSION = 'v6';
+const VERSION = 'v7';
 const CACHES = self.AelyrSW.nombresCache(VERSION);
 const ESPERA_RED_MS = 4000;
 
@@ -20,6 +20,7 @@ const SHELL = [
   './js/cola.js',
   './js/esquema-db.js',
   './js/conexion.js',
+  './js/config.js',
   './js/db.js',
   './js/dispositivo.js',
   './js/ficha-acciones.js',
@@ -30,6 +31,7 @@ const SHELL = [
   './js/plantilla-ficha.js',
   './js/prefs.js',
   './js/router.js',
+  './js/servidor.js',
   './js/solicitudes.js',
   './js/splash.js',
   './js/sw-utils.js',
@@ -153,7 +155,7 @@ self.addEventListener('fetch', (evento) => {
 
 // Background Sync: envía las solicitudes guardadas sin conexión aunque la app esté cerrada.
 async function sincronizarSolicitudes() {
-  const resultado = await self.AelyrCola.enviarPendientes(new URL('./api/solicitudes', alcance).href);
+  const resultado = await self.AelyrCola.enviarPendientes(new URL('solicitudes', self.AelyrConfig.baseApi(alcance.href)).href);
   const ventanas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
   for (const ventana of ventanas) ventana.postMessage({ tipo: 'solicitudes-enviadas', resultado });
   // Aviso local: confirma que lo guardado sin conexión ya llegó al equipo.

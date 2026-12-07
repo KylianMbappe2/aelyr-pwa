@@ -1,7 +1,7 @@
 // Notificaciones: permiso, suscripción push (VAPID) y aviso local de prueba.
 import { prefs } from './prefs.js';
 
-const urlApi = (ruta) => new URL(`../api/${ruta}`, import.meta.url).href;
+import { urlApi } from './servidor.js';
 
 export function soportaPush() {
   return 'Notification' in globalThis && 'serviceWorker' in navigator && 'PushManager' in globalThis;
