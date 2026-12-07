@@ -1,0 +1,34 @@
+# Reporte de pruebas — Aelyr PWA (Fase 12)
+
+**Herramientas:** `node:test` (unitarias e integración, `npm test`), Chrome 13x con Playwright en modo headless (390×844, red sin conexión simulada), servidor local (`npm start`) y simulación de GitHub Pages bajo subruta (`npm run pages:local`).
+**Pendiente manual:** Lighthouse (pestaña Lighthouse de DevTools), instalación en teléfono Android real y push real con claves VAPID. Las capturas están en `docs/evidencias/`.
+
+Estado: **aprobado**, **fallido** o **bloqueado**. Fecha de ejecución: 7 de diciembre de 2026.
+
+| ID | Característica | Pasos | Resultado esperado | Resultado obtenido | Estado | Evidencia |
+|---|---|---|---|---|---|---|
+| CP-01 | C1 App shell | Abrir `/`; navegar a Calendario y Marcas | La barra y el menú no cambian; solo cambia `#contenido` | Igual que lo esperado | aprobado | `1-inicio.png`, `2-calendario.png` |
+| CP-02 | C2 Manifiesto | `tests/manifiesto.test.js` | `standalone`, íconos 192/512 + maskable, `background_color` = fondo de la app (`#000000`) | Pasa | aprobado | `npm test` |
+| CP-03 | C3 SW activo | Abrir la app y consultar el registro del SW | SW `activated` con scope de la app | `activated` | aprobado | revisión headless |
+| CP-04 | C3 Offline | Visitar, desconectar la red y recargar `#/calendario` | El calendario abre con aviso «Sin conexión» | 17 piezas y aviso visible | aprobado | `5-offline-calendario.png` |
+| CP-05 | C4 Estrategias | `tests/sw.test.js` | Cache First en CSS/JS/shell, Network First en `/api` y `data/*.json`, Network First en `/pieza/:id`, SWR en imágenes; no se interceptan POST ni push | Pasa | aprobado | `npm test` |
+| CP-06 | C5 CSR | Navegar `#/`, `#/calendario`, `#/marcas`, `#/pieza/:id` | Cada vista se pinta en el cliente sin recargar | Igual que lo esperado | aprobado | `4-ficha.png` |
+| CP-07 | C5 SSR hidratada | `GET /pieza/luna-ponche-navideno`; abrirla en el navegador | El HTML llega con la pieza; al cargar `ficha.js` aparecen «Compartir», material y solicitudes sin volver a pintar | `#ficha[data-hidratada]` presente | aprobado | `tests/servidor.test.js`, `8-ficha-online.png` |
+| CP-08 | C6 Splash y Home | Abrir `/` | Splash negro con logo ≥ 0.9 s; Home con resumen, próximas, «Instalar Aelyr» | Igual que lo esperado | aprobado | `1-inicio.png` |
+| CP-09 | C7 IndexedDB | `tests/datos-locales.test.js` | Guarda/reemplaza piezas, busca materiales por pieza | Pasa | aprobado | `npm test` |
+| CP-10 | C7 localStorage | `tests/datos-locales.test.js`; elegir marca y recargar | Marca activa, semana/mes y mes visto persisten; si localStorage falla, valores por defecto | Pasa | aprobado | `npm test` |
+| CP-11 | C8 Cola offline | Sin red, «Aprobar» en una ficha | Se guarda como «pendiente de envío» | Mensaje «Guardada en este dispositivo…» | aprobado | `7-ficha-offline.png` |
+| CP-12 | C8 Envío al volver | Reconectar la red | Se envía sola, la pieza pasa a «Aprobada» | Enviada y estado «Aprobada» | aprobado | `8-ficha-online.png` |
+| CP-13 | C8 Sin duplicados | Mismo `id` enviado por `sync` y `online` (dos POST simultáneos y uno más) | Una sola solicitud en el servidor (201 y luego 200) | 1 registro | aprobado | `tests/servidor.test.js`, `tests/cola.test.js` |
+| CP-14 | C8 Safari sin SyncManager | `tests/cola.test.js` | Usa el respaldo `online` | Pasa | aprobado | `npm test` |
+| CP-15 | C8 Pages sin servidor | POST responde 404/405 | La solicitud se conserva; un 400 se descarta | Pasa | aprobado | `npm test` |
+| CP-16 | C9 Aviso de versión | Cambiar `VERSION` en `sw.js`, recargar | Aparece «Hay una versión nueva de Aelyr · Actualizar»; al tocar se recarga y se borran cachés viejas | Lógica cubierta en `tests/sw.test.js`; falta prueba manual en teléfono | bloqueado | — |
+| CP-17 | C10 Push | `tests/push.test.js` | Clave pública, suscripción validada, envío con token, texto «Aelyr · Pieza por aprobar» con marca y pieza, limpieza de suscripciones 410 | Pasa (servicio push simulado) | aprobado | `npm test` |
+| CP-18 | C10 Push real | `npm run vapid`, activar avisos en Home, `npm run push:demo` | Llega la notificación y al tocarla abre la ficha | Requiere navegador con permisos y claves propias | bloqueado | — |
+| CP-19 | C11 Cámara negada | En la ficha, «Tomar foto» sin permiso | Mensaje claro y alternativa «Elegir foto» | «No diste permiso…»; la foto de galería se guardó | aprobado | revisión headless, `tests/dispositivo.test.js` |
+| CP-20 | C11 Compartir | `tests/dispositivo.test.js` | Web Share; si no existe, copia el enlace | Pasa | aprobado | `npm test` |
+| CP-21 | C12 Subruta Pages | `npm run pages:local`, abrir `/aelyr-pwa/` | Carga, manifiesto válido, SW con scope `/aelyr-pwa/`, offline | Todo correcto | aprobado | revisión headless |
+| CP-22 | Seguridad | Revisar el repositorio | Sin `.env`, claves VAPID ni token en Git | `.env` en `.gitignore`; solo `.env.example` | aprobado | `git ls-files` |
+| CP-23 | Calidad | Lighthouse en Chrome | PWA instalable, accesibilidad ≥ 90 | Pendiente de ejecutar a mano | bloqueado | — |
+
+Resultado de `npm test`: 31 pruebas, 31 aprobadas, 0 fallidas.
