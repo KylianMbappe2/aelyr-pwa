@@ -11,9 +11,11 @@ En Pages las solicitudes se guardan en la cola del dispositivo y se envían cuan
 
 ## GitHub Pages
 
-1. Crear el repositorio `aelyr-pwa` en GitHub y subir `main`.
-2. Settings → Pages → Source: **GitHub Actions**.
-3. El workflow `.github/workflows/pages.yml` corre `npm test`, copia los datos (`npm run datos`) y publica `public/`.
+Repositorio: https://github.com/KylianMbappe2/aelyr-pwa · App: https://kylianmbappe2.github.io/aelyr-pwa/
+
+1. Pages publica la rama `gh-pages` (Settings → Pages → Deploy from a branch → `gh-pages` / root).
+2. `npm run pages:publicar` corre las pruebas, copia los datos (`npm run datos`) y sube el contenido de `public/` a `gh-pages` con `git subtree split`.
+3. El workflow `.github/workflows/pruebas.yml` corre `npm test` en cada push a `main`.
 4. Todas las rutas de la app son relativas (`./`), por eso funciona en la subruta `/aelyr-pwa/` (comprobado con `npm run pages:local`).
 
 ## Servidor
@@ -32,4 +34,4 @@ Variables (ver `.env.example`): `PORT`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`,
 ## Publicar una versión nueva (C9)
 
 1. Cambiar algo visible y subir `VERSION` en `public/sw.js` (por ejemplo `v6` → `v7`).
-2. `git push`. Al abrir la app instalada aparece «Hay una versión nueva de Aelyr · Actualizar».
+2. `git push` y `npm run pages:publicar`. Al abrir la app instalada aparece «Hay una versión nueva de Aelyr · Actualizar».

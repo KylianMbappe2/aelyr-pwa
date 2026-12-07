@@ -10,7 +10,8 @@
     "datos": "node scripts/copiar-datos.js",
     "vapid": "node scripts/generar-vapid.js",
     "push:demo": "node scripts/enviar-push.js",
-    "pages:local": "node scripts/servidor-pages-local.js"
+    "pages:local": "node scripts/servidor-pages-local.js",
+    "pages:publicar": "npm test && npm run datos && git subtree split --prefix public -b gh-pages && git push -f origin gh-pages && git branch -D gh-pages"
   },
   "license": "UNLICENSED",
   "dependencies": {
