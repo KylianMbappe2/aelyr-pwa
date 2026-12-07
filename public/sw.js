@@ -3,7 +3,7 @@
 // Stale-While-Revalidate: imágenes. Sin red y sin copia: offline.html.
 importScripts('./js/sw-utils.js', './js/esquema-db.js', './js/cola.js');
 
-const VERSION = 'v4';
+const VERSION = 'v5';
 const CACHES = self.AelyrSW.nombresCache(VERSION);
 const ESPERA_RED_MS = 4000;
 
@@ -24,6 +24,7 @@ const SHELL = [
   './js/ficha-acciones.js',
   './js/formato.js',
   './js/instalar.js',
+  './js/notificaciones.js',
   './js/plantilla-ficha.js',
   './js/prefs.js',
   './js/router.js',
@@ -153,6 +154,17 @@ async function sincronizarSolicitudes() {
   const resultado = await self.AelyrCola.enviarPendientes(new URL('./api/solicitudes', alcance).href);
   const ventanas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
   for (const ventana of ventanas) ventana.postMessage({ tipo: 'solicitudes-enviadas', resultado });
+  // Aviso local: confirma que lo guardado sin conexión ya llegó al equipo.
+  if (resultado.enviadas.length && self.Notification?.permission === 'granted') {
+    const n = resultado.enviadas.length;
+    await self.registration.showNotification('Aelyr · Solicitudes enviadas', {
+      body: n === 1 ? 'Se envió la solicitud que guardaste sin conexión.' : `Se enviaron ${n} solicitudes que guardaste sin conexión.`,
+      icon: './icons/icon-192.png',
+      badge: './icons/favicon-32.png',
+      tag: 'aelyr-sync',
+      data: { url: `./#/pieza/${encodeURIComponent(resultado.enviadas[0].piezaId)}` },
+    });
+  }
   // Si queda algo pendiente se lanza el error para que el navegador reintente el sync más tarde.
   if (resultado.pendientes.length) throw new Error(`${resultado.pendientes.length} solicitudes siguen pendientes`);
   return resultado;
@@ -160,4 +172,32 @@ async function sincronizarSolicitudes() {
 
 self.addEventListener('sync', (evento) => {
   if (evento.tag === self.AelyrCola.TAG_SYNC) evento.waitUntil(sincronizarSolicitudes());
+});
+
+// Push del servidor: título y texto del proyecto (marca y pieza por aprobar).
+self.addEventListener('push', (evento) => {
+  let datos = {};
+  try { datos = evento.data?.json() ?? {}; } catch { datos = { cuerpo: evento.data?.text() }; }
+  evento.waitUntil(self.registration.showNotification(datos.titulo || 'Aelyr', {
+    body: datos.cuerpo || 'Tienes novedades en tu calendario de contenido.',
+    icon: './icons/icon-192.png',
+    badge: './icons/favicon-32.png',
+    tag: datos.etiqueta || 'aelyr',
+    data: { url: datos.url || './' },
+  }));
+});
+
+// Al tocar la notificación se abre (o enfoca) Aelyr en la ficha de la pieza.
+self.addEventListener('notificationclick', (evento) => {
+  evento.notification.close();
+  const destino = new URL(evento.notification.data?.url || './', alcance).href;
+  evento.waitUntil((async () => {
+    const ventanas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const abierta = ventanas.find((v) => v.url.startsWith(alcance.href));
+    if (abierta) {
+      await abierta.navigate(destino).catch(() => {});
+      return abierta.focus();
+    }
+    return self.clients.openWindow(destino);
+  })());
 });

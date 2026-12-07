@@ -1,15 +1,31 @@
 // Servidor de Aelyr PWA: sirve la app estática (public/), la API JSON y la ficha SSR.
+import './entorno.js';
 import express from 'express';
+import { timingSafeEqual } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { crearDatos } from './datos.js';
 import { crearAlmacenSolicitudes, validarSolicitud } from './solicitudes.js';
 import { paginaFicha, paginaNoEncontrada } from './ficha.js';
+import { crearPush, mensajeDePieza, pushConfigurado } from './push.js';
 
 const raiz = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
-export function createApp({ archivoSolicitudes = path.join(raiz, 'data', 'solicitudes.json') } = {}) {
+function tokenValido(recibido, esperado) {
+  if (!esperado || !recibido) return false;
+  const a = Buffer.from(recibido);
+  const b = Buffer.from(esperado);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export function createApp({
+  archivoSolicitudes = path.join(raiz, 'data', 'solicitudes.json'),
+  archivoSuscripciones = path.join(raiz, 'data', 'suscripciones.json'),
+  env = process.env,
+  enviarPush,
+} = {}) {
   const app = express();
+  const push = crearPush({ archivo: archivoSuscripciones, env, ...(enviarPush ? { enviar: enviarPush } : {}) });
   const solicitudes = crearAlmacenSolicitudes(archivoSolicitudes);
   const datos = crearDatos(solicitudes);
 
@@ -43,6 +59,41 @@ export function createApp({ archivoSolicitudes = path.join(raiz, 'data', 'solici
     if (errores) return res.status(400).json({ errores });
     const resultado = await solicitudes.agregar(solicitud);
     res.status(resultado.creada ? 201 : 200).json({ ...resultado.solicitud, duplicada: !resultado.creada });
+  });
+
+  // ---- Notificaciones push ----
+  app.get('/api/push/clave', (_req, res) => {
+    if (!pushConfigurado(env)) return res.status(503).json({ error: 'Push sin configurar: ejecuta npm run vapid' });
+    res.json({ clave: push.clavePublica() });
+  });
+
+  app.post('/api/push/suscribir', async (req, res) => {
+    const s = req.body;
+    if (typeof s?.endpoint !== 'string' || !s.endpoint.startsWith('https://') || !s.keys?.p256dh || !s.keys?.auth) {
+      return res.status(400).json({ error: 'Suscripción inválida' });
+    }
+    await push.suscribir(s);
+    res.status(201).json({ ok: true });
+  });
+
+  app.post('/api/push/baja', async (req, res) => {
+    if (typeof req.body?.endpoint === 'string') await push.baja(req.body.endpoint);
+    res.json({ ok: true });
+  });
+
+  // Protegido con PUSH_ADMIN_TOKEN (solo en .env del servidor).
+  app.post('/api/push/enviar', async (req, res) => {
+    const token = (req.get('authorization') ?? '').replace(/^Bearer /, '');
+    if (!tokenValido(token, env.PUSH_ADMIN_TOKEN)) return res.status(401).json({ error: 'No autorizado' });
+    if (!pushConfigurado(env)) return res.status(503).json({ error: 'Push sin configurar' });
+    const piezas = await datos.obtenerPiezas();
+    const pieza = req.body?.piezaId
+      ? piezas.find((p) => p.id === req.body.piezaId)
+      : piezas.find((p) => p.estado === 'por_aprobar');
+    if (!pieza) return res.status(404).json({ error: 'No hay pieza para avisar' });
+    const marca = (await datos.obtenerMarcas()).find((m) => m.id === pieza.marcaId);
+    const mensaje = mensajeDePieza(pieza, marca);
+    res.json({ mensaje, ...(await push.enviarATodos(mensaje)) });
   });
 
   // Ficha SSR: el servidor entrega la pieza ya renderizada; el cliente la hidrata.

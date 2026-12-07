@@ -6,6 +6,7 @@ import { plantillaFicha } from './plantilla-ficha.js';
 import { hidratarFicha } from './ficha-acciones.js';
 import { estadoInstalacion, pedirInstalacion } from './instalar.js';
 import { prefs } from './prefs.js';
+import { activarAvisos, avisoDePrueba, permisoActual, soportaPush } from './notificaciones.js';
 
 // Estado de la interfaz respaldado por localStorage (marca activa, semana/mes y mes visto).
 const estado = {
@@ -38,6 +39,26 @@ function saludo(hora = new Date().getHours()) {
   if (hora < 12) return 'Buenos días';
   if (hora < 19) return 'Buenas tardes';
   return 'Buenas noches';
+}
+
+function tarjetaAvisos(mensaje = '') {
+  if (!soportaPush()) {
+    return '<div class="tarjeta"><strong>Avisos</strong><p class="sub" style="margin:6px 0 0">Este navegador no admite notificaciones push. En iPhone, instala Aelyr en la pantalla de inicio para activarlas.</p></div>';
+  }
+  const permiso = permisoActual();
+  const activos = permiso === 'granted' && prefs.avisosActivados;
+  return `<div class="tarjeta" data-avisos-tarjeta>
+    <strong>Avisos de aprobación</strong>
+    <p class="sub" style="margin:6px 0 12px">${activos
+      ? 'Activados. Te avisaremos cuando una pieza espere tu aprobación.'
+      : permiso === 'denied'
+        ? 'Bloqueaste las notificaciones. Puedes permitirlas en la configuración del sitio del navegador.'
+        : 'Recibe un aviso cuando una pieza de tus marcas espere aprobación.'}</p>
+    ${mensaje ? `<p class="aviso" role="status">${e(mensaje)}</p>` : ''}
+    ${permiso === 'denied' ? '' : activos
+      ? '<button class="boton bloque" data-accion="probar-aviso">Enviar aviso de prueba</button>'
+      : '<button class="boton bloque" data-accion="avisos">Activar avisos</button>'}
+  </div>`;
 }
 
 function tarjetaInstalacion() {
@@ -88,13 +109,33 @@ export async function vistaInicio(contenedor, _params, sigueVigente) {
       ${porAprobar.length ? `<h2>Esperan tu aprobación</h2><div class="lista">${porAprobar.slice(0, 4).map((p) => filaPieza(p, marca ? null : porId[p.marcaId])).join('')}</div>` : ''}
 
       <h2>App</h2>
-      ${tarjetaInstalacion()}`;
+      <div class="lista">
+        ${tarjetaInstalacion()}
+        ${tarjetaAvisos(mensajeAvisos)}
+      </div>`;
   }
+  let mensajeAvisos = '';
+  const TEXTOS_AVISOS = {
+    activado: 'Listo: este dispositivo recibirá los avisos de Aelyr.',
+    denegado: 'Sin permiso no podemos avisarte. Puedes cambiarlo en la configuración del navegador.',
+    'sin-servidor': 'Permiso concedido. Los avisos push necesitan el servidor de Aelyr; los avisos locales sí funcionan.',
+    'no-soportado': 'Este navegador no admite notificaciones.',
+  };
 
   contenedor.onclick = async (evento) => {
     if (evento.target.closest('[data-accion="instalar"]')) {
       await pedirInstalacion();
       pintar();
+    } else if (evento.target.closest('[data-accion="avisos"]')) {
+      try {
+        mensajeAvisos = TEXTOS_AVISOS[await activarAvisos()];
+      } catch (error) {
+        console.error(error);
+        mensajeAvisos = 'No se pudieron activar los avisos. Intenta de nuevo.';
+      }
+      pintar();
+    } else if (evento.target.closest('[data-accion="probar-aviso"]')) {
+      await avisoDePrueba().catch(() => {});
     }
   };
   const alCambiar = () => {
