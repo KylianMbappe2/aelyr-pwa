@@ -3,7 +3,7 @@
 // Stale-While-Revalidate: imágenes. Sin red y sin copia: offline.html.
 importScripts('./js/sw-utils.js', './js/esquema-db.js', './js/cola.js');
 
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHES = self.AelyrSW.nombresCache(VERSION);
 const ESPERA_RED_MS = 4000;
 
@@ -14,10 +14,12 @@ const SHELL = [
   './manifest.json',
   './css/app.css',
   './js/app.js',
+  './js/actualizacion.js',
   './js/api.js',
   './js/calendario.js',
   './js/cola.js',
   './js/esquema-db.js',
+  './js/conexion.js',
   './js/db.js',
   './js/ficha-acciones.js',
   './js/formato.js',
@@ -46,6 +48,12 @@ self.addEventListener('install', (evento) => {
     const datos = await caches.open(CACHES.datos);
     await Promise.all(DATOS_INICIALES.map((url) => datos.add(url).catch(() => {})));
   })());
+});
+
+// La versión nueva espera hasta que el usuario toca «Actualizar» en el aviso.
+self.addEventListener('message', (evento) => {
+  if (evento.data?.tipo === 'SKIP_WAITING') self.skipWaiting();
+  if (evento.data?.tipo === 'VERSION') evento.ports[0]?.postMessage(VERSION);
 });
 
 self.addEventListener('activate', (evento) => {

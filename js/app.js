@@ -3,6 +3,8 @@ import { iniciarRouter } from './router.js';
 import { iniciarInstalacion } from './instalar.js';
 import { ocultarSplash } from './splash.js';
 import { iniciarReintentos } from './solicitudes.js';
+import { iniciarIndicadorConexion } from './conexion.js';
+import { vigilarActualizaciones } from './actualizacion.js';
 import { vistaInicio, vistaCalendario, vistaMarcas, vistaPieza, vistaNoEncontrada } from './vistas.js';
 
 async function registrarServiceWorker() {
@@ -23,4 +25,8 @@ iniciarRouter({
   pieza: vistaPieza,
   'no-encontrada': vistaNoEncontrada,
 }, document.getElementById('contenido')).finally(ocultarSplash);
-registrarServiceWorker().then(iniciarReintentos);
+iniciarIndicadorConexion();
+registrarServiceWorker().then((registro) => {
+  vigilarActualizaciones(registro);
+  iniciarReintentos();
+});
