@@ -21,3 +21,15 @@ test('GET / responde HTML y /api/salud responde ok', async () => {
     await cerrar();
   }
 });
+
+test('sw.js se sirve sin caché HTTP y offline.html existe', async () => {
+  const { base, cerrar } = await levantar();
+  try {
+    const sw = await fetch(`${base}/sw.js`);
+    assert.equal(sw.status, 200);
+    assert.equal(sw.headers.get('cache-control'), 'no-cache');
+    assert.equal((await fetch(`${base}/offline.html`)).status, 200);
+  } finally {
+    await cerrar();
+  }
+});

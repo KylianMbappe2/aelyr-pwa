@@ -12,6 +12,11 @@ export function createApp() {
 
   app.get('/api/salud', (_req, res) => res.json({ ok: true }));
 
+  // El service worker nunca se guarda en la caché HTTP: así el navegador detecta versiones nuevas.
+  app.get('/sw.js', (_req, res) => {
+    res.set('Cache-Control', 'no-cache');
+    res.sendFile(path.join(raiz, 'public', 'sw.js'));
+  });
   app.use(express.static(path.join(raiz, 'public')));
   return app;
 }
