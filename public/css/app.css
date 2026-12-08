@@ -39,8 +39,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
   height: calc(var(--barra) + env(safe-area-inset-top));
   padding: env(safe-area-inset-top) 20px 0;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  background: rgba(0, 0, 0, .88);
-  backdrop-filter: blur(12px);
+  background: #000;
   border-bottom: 1px solid #15161c;
 }
 .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; font-size: 18px; letter-spacing: .01em; }
@@ -175,7 +174,7 @@ textarea { min-height: 110px; resize: vertical; }
   position: fixed; inset: 0; z-index: 50; background: #000;
   display: grid; place-items: center; transition: opacity .35s ease;
 }
-#splash .splash-logo { width: 120px; height: 120px; border-radius: 30px; background: url("../icons/icon-512.png") center / cover; }
+#splash .splash-logo { display: block; width: 120px; height: 120px; border-radius: 30px; }
 #splash p { text-align: center; margin: 16px 0 0; letter-spacing: .3em; text-transform: lowercase; color: var(--texto-suave); }
 #splash.oculto { opacity: 0; pointer-events: none; }
 

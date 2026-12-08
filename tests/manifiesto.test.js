@@ -19,3 +19,11 @@ test('el manifiesto es instalable y el Splash usa el fondo de la app', async () 
   const fondo = css.match(/--fondo:\s*(#[0-9a-f]{6})/i)[1].toLowerCase();
   assert.equal(m.background_color.toLowerCase(), fondo, 'background_color debe ser igual al fondo de la app');
 });
+
+test('index.html precarga todos los módulos que existen', async () => {
+  const { readdir } = await import('node:fs/promises');
+  const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+  const precargados = [...html.matchAll(/rel="modulepreload" href="\.\/js\/([^"]+)"/g)].map((m) => m[1]);
+  const modulos = (await readdir(new URL('../public/js/', import.meta.url))).filter((f) => !['ficha.js', 'sw-utils.js'].includes(f));
+  assert.deepEqual(precargados.sort(), modulos.sort());
+});
