@@ -19,8 +19,8 @@ export function crearPush({ coleccion, env = process.env, enviar = webpush.sendN
     suscribir: (s) => coleccion.poner(s.endpoint, { endpoint: s.endpoint, keys: s.keys }),
     baja: (endpoint) => coleccion.quitar(endpoint),
     // Envía a todas las suscripciones; borra las que el servicio push ya no reconoce (404/410).
-    async enviarATodos(mensaje) {
-      const lista = await coleccion.todos();
+    async enviarATodos(mensaje, { excluir = null } = {}) {
+      const lista = (await coleccion.todos()).filter((s) => s.endpoint !== excluir);
       const resultados = await Promise.allSettled(
         lista.map((s) => enviar(s, JSON.stringify(mensaje), { vapidDetails: detalles(), TTL: 60 * 60 })),
       );
@@ -28,6 +28,20 @@ export function crearPush({ coleccion, env = process.env, enviar = webpush.sendN
       await coleccion.quitar(vencidas.map((v) => v.endpoint));
       return { enviadas: resultados.filter((r) => r.status === 'fulfilled').length, vencidas: vencidas.length, total: lista.length };
     },
+  };
+}
+
+// Aviso al equipo cuando alguien aprueba o pide cambios en una pieza.
+export function mensajeDeSolicitud(solicitud, pieza, marca) {
+  const aprobada = solicitud.tipo === 'aprobar';
+  const detalle = solicitud.texto ? `: ${solicitud.texto.length > 90 ? `${solicitud.texto.slice(0, 89)}…` : solicitud.texto}` : '.';
+  return {
+    titulo: aprobada ? 'Aelyr · Pieza aprobada' : 'Aelyr · Cambios pedidos',
+    cuerpo: aprobada
+      ? `${solicitud.autor} aprobó «${pieza.titulo}» de ${marca?.nombre ?? 'tu marca'}${detalle}`
+      : `${solicitud.autor} pidió cambios en «${pieza.titulo}» de ${marca?.nombre ?? 'tu marca'}${detalle}`,
+    url: `./#/pieza/${encodeURIComponent(pieza.id)}`,
+    etiqueta: `pieza-${pieza.id}`,
   };
 }
 

@@ -59,3 +59,28 @@ test('suscribir, enviar con token y limpiar suscripciones vencidas', async () =>
 test('base64UrlABytes convierte la clave VAPID', () => {
   assert.deepEqual([...base64UrlABytes('AQID_-8')], [1, 2, 3, 255, 239]);
 });
+
+test('al recibir una solicitud nueva se avisa al equipo, sin repetir en reintentos ni avisar a quien la envió', async () => {
+  const enviados = [];
+  const enviarPush = async (sub, cuerpo) => { enviados.push({ a: sub.endpoint, ...JSON.parse(cuerpo) }); };
+  const { base, cerrar } = await levantar({ env, enviarPush });
+  try {
+    const keys = { p256dh: 'x', auth: 'y' };
+    await post(`${base}/api/push/suscribir`, { endpoint: 'https://push.example/autor', keys });
+    await post(`${base}/api/push/suscribir`, { endpoint: 'https://push.example/equipo', keys });
+    const solicitud = {
+      id: crypto.randomUUID(), piezaId: 'forja-anualidad', tipo: 'cambios', texto: 'Falta el precio.',
+      autor: 'Ana', fecha: new Date().toISOString(), endpoint: 'https://push.example/autor',
+    };
+    assert.equal((await post(`${base}/api/solicitudes`, solicitud)).status, 201);
+    assert.equal((await post(`${base}/api/solicitudes`, solicitud)).status, 200);
+    assert.equal(enviados.length, 1);
+    assert.equal(enviados[0].a, 'https://push.example/equipo');
+    assert.equal(enviados[0].titulo, 'Aelyr · Cambios pedidos');
+    assert.equal(enviados[0].cuerpo, 'Ana pidió cambios en «Anualidad con 2 meses de regalo» de Forja Gym: Falta el precio.');
+    const guardada = await (await fetch(`${base}/api/piezas/forja-anualidad/solicitudes`)).json();
+    assert.equal(guardada[0].endpoint, undefined, 'el endpoint no se guarda con la solicitud');
+  } finally {
+    await cerrar();
+  }
+});

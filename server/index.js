@@ -7,7 +7,7 @@ import path from 'node:path';
 import { crearDatos } from './datos.js';
 import { crearAlmacenSolicitudes, validarSolicitud } from './solicitudes.js';
 import { paginaFicha, paginaNoEncontrada } from './ficha.js';
-import { crearPush, mensajeDePieza, pushConfigurado } from './push.js';
+import { crearPush, mensajeDePieza, mensajeDeSolicitud, pushConfigurado } from './push.js';
 import { crearColeccion } from './coleccion.js';
 
 const raiz = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -77,6 +77,18 @@ export function createApp({
     const { solicitud, errores } = validarSolicitud(req.body, new Set(piezas.map((p) => p.id)));
     if (errores) return res.status(400).json({ errores });
     const resultado = await solicitudes.agregar(solicitud);
+    // Solo la primera vez que llega se avisa al equipo (un reintento de sync no repite el push).
+    // Se espera el envío antes de responder: en Vercel la función se congela al responder.
+    if (resultado.creada && pushConfigurado(env)) {
+      try {
+        const pieza = piezas.find((p) => p.id === solicitud.piezaId);
+        const marca = (await datos.obtenerMarcas()).find((m) => m.id === pieza.marcaId);
+        const excluir = typeof req.body.endpoint === 'string' ? req.body.endpoint : null;
+        await push.enviarATodos(mensajeDeSolicitud(solicitud, pieza, marca), { excluir });
+      } catch (error) {
+        console.error('No se pudo enviar el push de la solicitud', error);
+      }
+    }
     res.status(resultado.creada ? 201 : 200).json({ ...resultado.solicitud, duplicada: !resultado.creada });
   });
 
