@@ -1,7 +1,8 @@
 // Vistas CSR de Aelyr. Cada vista escribe solo dentro de #contenido.
-import { obtenerMarcas, obtenerPiezas, obtenerPieza, origenDatos } from './api.js';
+import { obtenerMarcas, obtenerPiezas, obtenerPieza } from './api.js';
+import { actualizarInsignia, avisoOrigen, filaPieza } from './componentes.js';
 import { agruparPiezas, claveMes, diasDeSemana, moverMes, proximasPiezas } from './calendario.js';
-import { ESTADOS, MESES, claveHoy, escaparHtml as e, formatoHora, nombreDia } from './formato.js';
+import { MESES, claveHoy, escaparHtml as e, nombreDia } from './formato.js';
 import { plantillaFicha } from './plantilla-ficha.js';
 import { hidratarFicha } from './ficha-acciones.js';
 import { estadoInstalacion, pedirInstalacion } from './instalar.js';
@@ -17,23 +18,6 @@ const estado = {
   get mes() { return prefs.mesVisto; },
   set mes(mes) { prefs.mesVisto = mes; },
 };
-
-function avisoOrigen() {
-  return origenDatos() === 'local'
-    ? '<p class="aviso alerta">Sin conexión: estás viendo la copia guardada en este dispositivo.</p>'
-    : '';
-}
-
-function filaPieza(pieza, marca) {
-  return `
-  <a class="tarjeta fila-pieza" href="#/pieza/${encodeURIComponent(pieza.id)}">
-    <span class="hora">${e(formatoHora(pieza.fecha))}</span>
-    <span>
-      <p class="titulo">${e(pieza.titulo)}</p>
-      <p class="meta">${e(pieza.formato)} · <span class="estado-pieza ${e(pieza.estado)}">${e(ESTADOS[pieza.estado])}</span>${marca ? ` · ${e(marca.nombre)}` : ''}</p>
-    </span>
-  </a>`;
-}
 
 function saludo(hora = new Date().getHours()) {
   if (hora < 12) return 'Buenos días';
@@ -81,6 +65,7 @@ function tarjetaInstalacion() {
 export async function vistaInicio(contenedor, _params, sigueVigente) {
   const [marcas, piezas] = await Promise.all([obtenerMarcas(), obtenerPiezas()]);
   if (!sigueVigente()) return;
+  actualizarInsignia(piezas, estado.marcaId);
   const hoy = claveHoy();
   const marca = marcas.find((m) => m.id === estado.marcaId);
   const deLaMarca = marca ? piezas.filter((p) => p.marcaId === marca.id) : piezas;
@@ -97,7 +82,7 @@ export async function vistaInicio(contenedor, _params, sigueVigente) {
       <p class="sub">${marca ? `Trabajando con <b>${e(marca.nombre)}</b>` : 'Todas las marcas de la agencia'} · <a href="#/marcas">cambiar</a></p>
 
       <div class="resumen">
-        <a class="tarjeta" href="#/calendario"><span class="cifra">${porAprobar.length}</span><span>por aprobar</span></a>
+        <a class="tarjeta" href="#/pendientes"><span class="cifra">${porAprobar.length}</span><span>por aprobar</span></a>
         <a class="tarjeta" href="#/calendario"><span class="cifra">${enSemana.length}</span><span>esta semana</span></a>
       </div>
 

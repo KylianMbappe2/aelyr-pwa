@@ -56,3 +56,14 @@ export function proximasPiezas(piezas, desdeClave, limite = 3, marcaId = null) {
     .sort(ordenarPorFecha)
     .slice(0, limite);
 }
+
+// Bandeja de pendientes: primero las que esperan aprobación, luego las que tienen cambios pedidos;
+// dentro de cada grupo, por fecha (las sin fecha al final).
+export function bandejaPendientes(piezas, marcaId = null) {
+  const orden = { por_aprobar: 0, cambios: 1 };
+  return piezas
+    .filter((p) => p.estado in orden && (!marcaId || p.marcaId === marcaId))
+    .sort((a, b) => orden[a.estado] - orden[b.estado]
+      || (a.fecha ?? '9999').localeCompare(b.fecha ?? '9999')
+      || a.titulo.localeCompare(b.titulo, 'es'));
+}

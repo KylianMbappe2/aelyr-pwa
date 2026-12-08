@@ -3,7 +3,7 @@
 // Stale-While-Revalidate: imágenes. Sin red y sin copia: offline.html.
 importScripts('./js/sw-utils.js', './js/esquema-db.js', './js/cola.js', './js/config.js');
 
-const VERSION = 'v7';
+const VERSION = 'v8';
 const CACHES = self.AelyrSW.nombresCache(VERSION);
 const ESPERA_RED_MS = 4000;
 
@@ -17,6 +17,7 @@ const SHELL = [
   './js/actualizacion.js',
   './js/api.js',
   './js/calendario.js',
+  './js/componentes.js',
   './js/cola.js',
   './js/esquema-db.js',
   './js/conexion.js',
@@ -35,6 +36,7 @@ const SHELL = [
   './js/solicitudes.js',
   './js/splash.js',
   './js/sw-utils.js',
+  './js/vista-pendientes.js',
   './js/vistas.js',
   './js/ficha.js',
   './icons/icon-192.png',

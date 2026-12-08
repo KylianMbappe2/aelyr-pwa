@@ -5,6 +5,7 @@ import { ocultarSplash } from './splash.js';
 import { iniciarReintentos } from './solicitudes.js';
 import { iniciarIndicadorConexion } from './conexion.js';
 import { vigilarActualizaciones } from './actualizacion.js';
+import { vistaPendientes } from './vista-pendientes.js';
 import { vistaInicio, vistaCalendario, vistaMarcas, vistaPieza, vistaNoEncontrada } from './vistas.js';
 
 async function registrarServiceWorker() {
@@ -21,6 +22,7 @@ iniciarInstalacion();
 iniciarRouter({
   inicio: vistaInicio,
   calendario: vistaCalendario,
+  pendientes: vistaPendientes,
   marcas: vistaMarcas,
   pieza: vistaPieza,
   'no-encontrada': vistaNoEncontrada,
