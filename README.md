@@ -1,6 +1,6 @@
 # Aelyr PWA
 
-Aelyr como Aplicación Web Progresiva: el equipo de una agencia revisa el **calendario de contenido**, abre la **ficha de cada pieza** (con SSR), la aprueba o pide cambios aunque no tenga conexión, y elige la **marca** con la que trabaja.
+Aelyr como Aplicación Web Progresiva: el equipo de una agencia revisa el **calendario de contenido** y su bandeja de **pendientes**, abre la **ficha de cada pieza** (con SSR), la aprueba o pide cambios aunque no tenga conexión, y elige la **marca** con la que trabaja.
 
 Proyecto integrador de la asignatura Aplicaciones Web Progresivas (UTSJR), construido por fases 0–13 con al menos un commit por fase.
 
@@ -32,7 +32,7 @@ npm run push:demo    # push de prueba con una pieza por aprobar
 ```
 server/   index.js (Express), datos.js, solicitudes.js, push.js, ficha.js (SSR)
 public/   index.html, offline.html, manifest.json, sw.js, css/, icons/, data/
-public/js app.js, router.js, vistas.js, plantilla-ficha.js (compartida con el SSR),
+public/js app.js, router.js, vistas.js, vista-pendientes.js, componentes.js, plantilla-ficha.js (compartida con el SSR),
           ficha.js + ficha-acciones.js (hidratación), db.js, prefs.js, cola.js,
           solicitudes.js, notificaciones.js, dispositivo.js, material.js, actualizacion.js
 tests/    node:test

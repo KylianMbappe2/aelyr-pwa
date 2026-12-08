@@ -3,7 +3,7 @@
 **Herramientas:** `node:test` (unitarias e integración, `npm test`), Chrome 13x con Playwright en modo headless (390×844, red sin conexión simulada), servidor local (`npm start`) y simulación de GitHub Pages bajo subruta (`npm run pages:local`).
 **Pendiente manual:** instalación en un teléfono Android real y push real con claves VAPID en el servidor publicado. Las capturas están en `docs/evidencias/`.
 
-Estado: **aprobado**, **fallido** o **bloqueado**. Fecha de ejecución: 7 de diciembre de 2026.
+Estado: **aprobado**, **fallido** o **bloqueado**. Fechas de ejecución: 7 y 8 de diciembre de 2026.
 
 | ID | Característica | Pasos | Resultado esperado | Resultado obtenido | Estado | Evidencia |
 |---|---|---|---|---|---|---|
@@ -29,8 +29,12 @@ Estado: **aprobado**, **fallido** o **bloqueado**. Fecha de ejecución: 7 de dic
 | CP-20 | C11 Compartir | `tests/dispositivo.test.js` | Web Share; si no existe, copia el enlace | Pasa | aprobado | `npm test` |
 | CP-21 | C12 Subruta Pages | `npm run pages:local`, abrir `/aelyr-pwa/` | Carga, manifiesto válido, SW con scope `/aelyr-pwa/`, offline | Todo correcto | aprobado | revisión headless |
 | CP-22 | Seguridad | Revisar el repositorio | Sin `.env`, claves VAPID ni token en Git | `.env` en `.gitignore`; solo `.env.example` | aprobado | `git ls-files` |
-| CP-23 | Calidad | Lighthouse 12 en modo móvil sobre `npm start` | Accesibilidad ≥ 90 | Rendimiento 84, Accesibilidad 100, Buenas prácticas 100, SEO 100 | aprobado | `lighthouse.report.html` |
+| CP-23 | Calidad | Lighthouse 12 en modo móvil sobre `npm start` | Accesibilidad ≥ 90 | Rendimiento 95, Accesibilidad 100, Buenas prácticas 100, SEO 100 (antes 84; se precargaron los módulos y el logo del Splash) | aprobado | `lighthouse.report.html` |
 | CP-24 | C8 Sin duplicados en Vercel | `tests/coleccion.test.js`: el mismo id llega a la vez con Redis | Una sola solicitud (HSETNX atómico) | Pasa | aprobado | `npm test` |
 | CP-25 | C12 GitHub Pages + servidor | `tests/servidor.test.js` y `tests/sw.test.js` | La API acepta CORS solo de `kylianmbappe2.github.io`; desde Pages la app usa el servidor publicado | Pasa | aprobado | `npm test` |
 
-Resultado de `npm test`: 36 pruebas, 36 aprobadas, 0 fallidas.
+| CP-26 | C5/C8 Pendientes | Abrir `#/pendientes`, aprobar una pieza en línea y otra sin conexión | La primera sale de la bandeja; la segunda queda «pendiente de envío» y sale al volver la red; el contador del menú baja | Contador 7 → 6 → 5; ambas aprobadas | aprobado | `c5-pendientes.png` |
+| CP-27 | C10 Push al equipo | `tests/push.test.js`: llega una solicitud nueva y luego su reintento | Un solo push «Aelyr · Cambios pedidos» con autor, pieza, marca y comentario; no se envía a quien la hizo | Pasa | aprobado | `npm test` |
+| CP-28 | C12 Pages + Vercel | Desde https://kylianmbappe2.github.io/aelyr-pwa/, aprobar sin conexión y reconectar | La app de Pages usa la API de Vercel y la solicitud llega una vez | Llegó una vez; estado «Aprobada» | aprobado | revisión headless |
+
+Resultado de `npm test`: 39 pruebas, 39 aprobadas, 0 fallidas.
