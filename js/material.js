@@ -3,7 +3,8 @@ import { borrar, guardar, leerPorIndice } from './db.js';
 import { MENSAJES_CAMARA, abrirCamara, capturarFoto, clasificarErrorCamara } from './dispositivo.js';
 import { escaparHtml as e } from './formato.js';
 
-export function hidratarMaterial(articulo) {
+// opciones.mostrarFotos = false: solo guarda y confirma (pantalla «Subir material»).
+export function hidratarMaterial(articulo, { mostrarFotos = true } = {}) {
   const piezaId = articulo.dataset.piezaId;
   const caja = articulo.querySelector('[data-material]');
   if (!caja || caja.dataset.hidratado) return;
@@ -18,10 +19,10 @@ export function hidratarMaterial(articulo) {
       </div>
     </div>
     <p data-mensaje-camara hidden></p>
-    <div class="acciones dos" data-botones-material>
-      <button class="boton" type="button" data-accion="camara">Tomar foto</button>
-      <label class="boton" style="margin:0;color:inherit">Elegir foto
-        <input type="file" accept="image/*" capture="environment" data-archivo hidden>
+    <div class="acciones pila" data-botones-material>
+      <button class="boton cuadrado bloque" type="button" data-accion="camara">Tomar foto</button>
+      <label class="boton cuadrado bloque" style="margin:0;color:inherit">Elegir de la galería
+        <input type="file" accept="image/jpeg,image/png,image/webp" data-archivo hidden>
       </label>
     </div>`;
 
@@ -33,13 +34,14 @@ export function hidratarMaterial(articulo) {
   let detener = null;
   const urls = [];
 
-  function decir(texto) {
+  function decir(texto, tipo = 'alerta') {
     mensaje.hidden = !texto;
-    mensaje.className = 'aviso alerta';
+    mensaje.className = `aviso ${tipo}`;
     mensaje.textContent = texto;
   }
 
   async function pintarFotos() {
+    if (!mostrarFotos) return;
     urls.splice(0).forEach((u) => URL.revokeObjectURL(u));
     const lista = (await leerPorIndice('materiales', 'piezaId', piezaId)).sort((a, b) => a.fecha.localeCompare(b.fecha));
     fotos.innerHTML = lista.length
@@ -58,6 +60,7 @@ export function hidratarMaterial(articulo) {
   async function guardarFoto(blob, origen) {
     await guardar('materiales', { id: crypto.randomUUID(), piezaId, blob, tipo: blob.type, origen, fecha: new Date().toISOString() });
     await pintarFotos();
+    if (!mostrarFotos) decir('Guardado en este teléfono. Lo verás en Subidas.', 'ok');
   }
 
   function cerrarCamara() {

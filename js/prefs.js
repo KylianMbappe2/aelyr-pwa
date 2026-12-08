@@ -28,6 +28,10 @@ export const prefs = {
   set mesVisto(mes) { guardarValor('mesVisto', mes); },
   get avisosActivados() { return leerValor('avisosActivados', false); },
   set avisosActivados(valor) { guardarValor('avisosActivados', Boolean(valor)); },
+  get sesion() { return leerValor('sesion', null); },
+  set sesion(datos) { guardarValor('sesion', datos ? { nombre: String(datos.nombre ?? '').slice(0, 60), correo: String(datos.correo ?? '').slice(0, 120) } : null); },
+  get semanaVista() { return leerValor('semanaVista', null); },
+  set semanaVista(clave) { guardarValor('semanaVista', clave); },
   get autor() { return leerValor('autor', ''); },
   set autor(nombre) { guardarValor('autor', String(nombre ?? '').slice(0, 60)); },
 };

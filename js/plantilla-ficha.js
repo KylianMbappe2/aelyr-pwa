@@ -1,15 +1,19 @@
 // Plantilla única de la ficha de pieza. La usa el servidor (SSR en /pieza/:id) y el cliente (CSR en #/pieza/:id),
-// así el HTML es idéntico y ficha-acciones.js puede hidratarlo en ambos casos.
+// así el HTML es idéntico y ficha-acciones.js puede hidratarlo en ambos casos. Diseño de la app móvil.
 import { ESTADOS, escaparHtml as e, formatoFecha } from './formato.js';
 
-export function plantillaFicha(pieza, marca, { volver = '#/calendario' } = {}) {
+export function plantillaFicha(pieza, marca, { volver = '#/pendientes', historial = null } = {}) {
   const hashtags = pieza.hashtags?.length
-    ? `<p class="sub">${pieza.hashtags.map(e).join(' ')}</p>`
+    ? `<p class="sub" style="margin-top:12px">${pieza.hashtags.map(e).join(' ')}</p>`
     : '';
+  const urlHistorial = historial ?? `${volver.replace(/pendientes$/, '')}pieza/${encodeURIComponent(pieza.id)}/historial`;
   return `
 <article id="ficha" class="ficha" data-pieza-id="${e(pieza.id)}">
-  <a class="volver" href="${e(volver)}">‹ Calendario</a>
-  <p class="sub" style="margin:0">${e(marca?.nombre ?? '')}</p>
+  <div class="arriba-ficha">
+    <a class="volver" href="${e(volver)}">‹ Pendientes</a>
+    <a class="enlace" href="${e(urlHistorial)}">Historial</a>
+  </div>
+  <p class="sub" style="margin:0 0 4px">${e(marca?.nombre ?? '')}</p>
   <h1>${e(pieza.titulo)}</h1>
   <div class="pills">
     <span class="pill fuerte">${e(pieza.formato)}</span>
@@ -24,6 +28,12 @@ export function plantillaFicha(pieza, marca, { volver = '#/calendario' } = {}) {
 
   <h2>Objetivo</h2>
   <div class="tarjeta">${e(pieza.objetivo ?? '—')}</div>
+
+  <h2>Destinos y vista previa</h2>
+  <div class="tarjeta destino">
+    <p class="red">${e(pieza.red)} · 1</p>
+    <p style="margin:0">${e(pieza.formato)}</p>
+  </div>
 
   <h2>Material</h2>
   <div class="tarjeta material" data-material>

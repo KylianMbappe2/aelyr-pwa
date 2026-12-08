@@ -6,7 +6,11 @@ import { iniciarReintentos } from './solicitudes.js';
 import { iniciarIndicadorConexion } from './conexion.js';
 import { vigilarActualizaciones } from './actualizacion.js';
 import { vistaPendientes } from './vista-pendientes.js';
-import { vistaInicio, vistaCalendario, vistaMarcas, vistaPieza, vistaNoEncontrada } from './vistas.js';
+import { vistaAcceso } from './vista-acceso.js';
+import { vistaCuenta } from './vista-cuenta.js';
+import { vistaSubidas, vistaSubir } from './vista-subidas.js';
+import { vistaInicio, vistaCalendario, vistaMarcas, vistaPieza, vistaHistorial, vistaNoEncontrada } from './vistas.js';
+import { prefs } from './prefs.js';
 
 async function registrarServiceWorker() {
   if (!('serviceWorker' in navigator)) return null;
@@ -24,9 +28,14 @@ iniciarRouter({
   calendario: vistaCalendario,
   pendientes: vistaPendientes,
   marcas: vistaMarcas,
+  subidas: vistaSubidas,
+  subir: vistaSubir,
+  cuenta: vistaCuenta,
+  acceso: vistaAcceso,
   pieza: vistaPieza,
+  historial: vistaHistorial,
   'no-encontrada': vistaNoEncontrada,
-}, document.getElementById('contenido')).finally(ocultarSplash);
+}, document.getElementById('contenido'), { haySesion: () => Boolean(prefs.sesion) }).finally(ocultarSplash);
 iniciarIndicadorConexion();
 registrarServiceWorker().then((registro) => {
   vigilarActualizaciones(registro);
