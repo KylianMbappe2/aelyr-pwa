@@ -23,7 +23,7 @@
     if (/^pieza\/[^/]+\/?$/.test(ruta)) return 'pagina';
     if (modo === 'navigate') return 'navegacion';
     if (/\.(png|jpe?g|webp|gif|svg|ico)$/i.test(ruta)) return 'swr';
-    if (/\.(css|js|json|woff2?)$/i.test(ruta) || ruta === '' || ruta === 'index.html') return 'cache-first';
+    if (/\.(css|js|json|woff2?|ttf)$/i.test(ruta) || ruta === '' || ruta === 'index.html') return 'cache-first';
     return 'red';
   }
 

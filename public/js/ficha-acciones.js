@@ -8,20 +8,7 @@ import { MAX_TEXTO, crearSolicitud, encolarSolicitud, enviarPendientes, pendient
 
 import { urlApi, urlFichaSSR } from './servidor.js';
 
-function fechaCorta(iso) {
-  return new Date(iso).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-}
-
-function itemSolicitud(s, pendiente) {
-  const accion = s.tipo === 'aprobar' ? 'Aprobó' : 'Pidió cambios';
-  return `<li class="tarjeta" style="list-style:none">
-    <strong>${e(s.autor)}</strong> · ${accion}${pendiente ? ' · <span class="estado-pieza por_aprobar">pendiente de envío</span>' : ''}
-    <p class="sub" style="margin:4px 0 0;font-size:14px">${e(fechaCorta(s.fecha))}</p>
-    ${s.texto ? `<p style="margin:8px 0 0;white-space:pre-wrap">${e(s.texto)}</p>` : ''}
-  </li>`;
-}
-
-async function historialDelServidor(piezaId) {
+export async function historialDelServidor(piezaId) {
   try {
     const respuesta = await fetch(urlApi(`piezas/${encodeURIComponent(piezaId)}/solicitudes`));
     if (!respuesta.ok || !(respuesta.headers.get('content-type') ?? '').includes('json')) return null;
@@ -45,56 +32,86 @@ async function refrescarEstado(articulo, piezaId) {
   } catch { /* sin red: se conserva el estado mostrado */ }
 }
 
+const PLAZOS = [['manana', 'Mañana', 1], ['tres', 'En 3 días', 3], ['semana', 'En 1 semana', 7]];
+
+function fechaVence(dias, ahora = new Date()) {
+  const d = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + dias, 18, 0);
+  return d.toLocaleString('es-MX', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+}
+
 export function hidratarSolicitudes(articulo) {
   const piezaId = articulo.dataset.piezaId;
   const caja = articulo.querySelector('[data-solicitudes]');
   if (!caja || caja.dataset.hidratado) return;
   caja.dataset.hidratado = '1';
   caja.classList.remove('tarjeta');
+  const autor = () => prefs.autor || prefs.sesion?.nombre || 'Equipo';
+  let plazo = 'manana';
+  let asignada = false;
   caja.innerHTML = `
     <div data-mensaje></div>
     <form class="tarjeta" data-form-solicitud novalidate>
-      <label for="autor">Tu nombre</label>
-      <input id="autor" type="text" name="autor" maxlength="60" autocomplete="name" value="${e(prefs.autor)}" placeholder="Equipo">
-      <label for="texto-solicitud" style="margin-top:12px">Comentario o cambios (máximo ${MAX_TEXTO} caracteres)</label>
-      <textarea id="texto-solicitud" name="texto" maxlength="${MAX_TEXTO}" placeholder="Ej. Cambiar la foto por una del local con luz de día."></textarea>
-      <div class="contador" data-contador>0/${MAX_TEXTO}</div>
-      <div class="acciones dos">
-        <button class="boton" type="submit" value="cambios">Pedir cambios</button>
-        <button class="boton primario" type="submit" value="aprobar">Aprobar</button>
+      <h3 style="margin-bottom:16px">Pedir cambios</h3>
+      <textarea id="texto-solicitud" name="texto" maxlength="${MAX_TEXTO}" aria-label="Cambios solicitados" placeholder="Cambios solicitados (máximo ${MAX_TEXTO} caracteres)"></textarea>
+      <p class="contador" data-contador>0/${MAX_TEXTO}</p>
+      <p class="responsable" data-responsable>Responsable: Equipo de contenido</p>
+      <button class="boton cuadrado bloque" type="button" data-asignar>Asignarme esta solicitud</button>
+      <p class="vence" data-vence>Vence: ${fechaVence(1)}</p>
+      <div class="chips" role="group" aria-label="Plazo para los cambios">
+        ${PLAZOS.map(([id, texto]) => `<button type="button" data-plazo="${id}" aria-pressed="${id === plazo}">${texto}</button>`).join('')}
       </div>
+      <button class="boton primario bloque" type="submit" value="cambios" data-pedir disabled>Pedir cambios</button>
     </form>
-    <h2>Historial</h2>
-    <ul class="lista" data-historial style="padding:0;margin:0"><li class="sub" style="list-style:none">Cargando…</li></ul>`;
+    <h2>Aprobación</h2>
+    <div class="tarjeta">
+      <button class="boton primario bloque" type="button" data-aprobar>Aprobar versión 1</button>
+      <p class="nota" style="line-height:1.6">Aprobar registra tu decisión. La publicación se gestiona por separado.</p>
+    </div>
+    <div class="acciones pila" style="margin-top:22px">
+      <a class="boton cuadrado bloque" href="${e(articulo.querySelector('.arriba-ficha .enlace')?.getAttribute('href') ?? '#/')}">Ver historial</a>
+    </div>`;
 
   const form = caja.querySelector('form');
   const mensaje = caja.querySelector('[data-mensaje]');
   const contador = caja.querySelector('[data-contador]');
-  const decir = (texto, tipo = 'ok') => { mensaje.innerHTML = `<p class="aviso ${tipo}" role="status">${e(texto)}</p>`; };
+  const pedir = caja.querySelector('[data-pedir]');
+  const aprobar = caja.querySelector('[data-aprobar]');
+  const decir = (texto, tipo = 'ok') => {
+    mensaje.innerHTML = `<p class="aviso ${tipo}" role="status">${e(texto)}</p>`;
+    mensaje.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+  };
+  const revisar = () => {
+    contador.textContent = `${form.texto.value.length}/${MAX_TEXTO}`;
+    pedir.disabled = form.texto.value.trim().length === 0;
+  };
 
-  async function pintarHistorial() {
-    const [delServidor, enCola] = await Promise.all([historialDelServidor(piezaId), pendientesDe(piezaId)]);
-    const lista = [...enCola.map((s) => itemSolicitud(s, true)), ...(delServidor ?? []).map((s) => itemSolicitud(s, false))];
-    caja.querySelector('[data-historial]').innerHTML = lista.length
-      ? lista.join('')
-      : `<li class="sub" style="list-style:none">${delServidor === null ? 'El historial se consulta con el servidor de Aelyr.' : 'Todavía no hay solicitudes para esta pieza.'}</li>`;
-  }
+  form.texto.addEventListener('input', revisar);
 
-  form.texto.addEventListener('input', () => { contador.textContent = `${form.texto.value.length}/${MAX_TEXTO}`; });
+  form.addEventListener('click', (evento) => {
+    const boton = evento.target.closest('[data-plazo]');
+    if (boton) {
+      plazo = boton.dataset.plazo;
+      for (const b of form.querySelectorAll('[data-plazo]')) b.setAttribute('aria-pressed', String(b === boton));
+      const dias = PLAZOS.find(([id]) => id === plazo)[2];
+      form.querySelector('[data-vence]').textContent = `Vence: ${fechaVence(dias)}`;
+    } else if (evento.target.closest('[data-asignar]')) {
+      asignada = !asignada;
+      form.querySelector('[data-responsable]').textContent = `Responsable: ${asignada ? autor() : 'Equipo de contenido'}`;
+      evento.target.closest('[data-asignar]').textContent = asignada ? 'Quitar mi asignación' : 'Asignarme esta solicitud';
+    }
+  });
 
-  form.addEventListener('submit', async (evento) => {
-    evento.preventDefault();
-    const tipo = evento.submitter?.value ?? 'aprobar';
+  async function enviar(tipo) {
     let solicitud;
     try {
-      solicitud = crearSolicitud({ piezaId, tipo, texto: form.texto.value, autor: form.autor.value });
+      solicitud = crearSolicitud({ piezaId, tipo, texto: tipo === 'cambios' ? form.texto.value : '', autor: autor() });
     } catch (error) {
       decir(error.message, 'alerta');
       form.texto.focus();
       return;
     }
-    prefs.autor = form.autor.value;
-    for (const boton of form.querySelectorAll('button')) boton.disabled = true;
+    pedir.disabled = true;
+    aprobar.disabled = true;
     try {
       await encolarSolicitud(solicitud);
       const sigue = (await pendientesDe(piezaId)).some((s) => s.id === solicitud.id);
@@ -104,17 +121,22 @@ export function hidratarSolicitudes(articulo) {
         decir(tipo === 'aprobar' ? 'Pieza aprobada. El equipo ya lo puede ver.' : 'Cambios enviados al equipo.');
         if (tipo === 'aprobar') navigator.vibrate?.(60);
       }
-      form.texto.value = '';
-      contador.textContent = `0/${MAX_TEXTO}`;
+      if (tipo === 'cambios') form.texto.value = '';
       await refrescarEstado(articulo, piezaId);
-      await pintarHistorial();
     } catch (error) {
       console.error(error);
       decir('No se pudo guardar la solicitud. Intenta de nuevo.', 'alerta');
     } finally {
-      for (const boton of form.querySelectorAll('button')) boton.disabled = false;
+      aprobar.disabled = false;
+      revisar();
     }
+  }
+
+  form.addEventListener('submit', (evento) => {
+    evento.preventDefault();
+    enviar('cambios');
   });
+  aprobar.addEventListener('click', () => enviar('aprobar'));
 
   // Cuando la cola se envía (sync en el SW o evento online), se actualiza la ficha.
   const alEnviar = async (evento) => {
@@ -123,11 +145,9 @@ export function hidratarSolicitudes(articulo) {
     if (!mias.length) return;
     decir('Se envió lo que tenías pendiente de esta pieza.');
     await refrescarEstado(articulo, piezaId);
-    await pintarHistorial();
   };
   addEventListener('aelyr:solicitudes', alEnviar);
 
-  pintarHistorial();
   if (navigator.onLine) enviarPendientes().catch(() => {});
 }
 
@@ -137,7 +157,7 @@ function hidratarCompartir(articulo) {
   const pills = articulo.querySelector('.pills');
   const boton = document.createElement('button');
   boton.type = 'button';
-  boton.className = 'boton';
+  boton.className = 'boton cuadrado bloque';
   boton.dataset.compartir = '';
   boton.textContent = 'Compartir pieza';
   const estado = document.createElement('p');

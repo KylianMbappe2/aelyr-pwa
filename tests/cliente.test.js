@@ -66,3 +66,37 @@ test('bandejaPendientes: por aprobar primero, luego cambios; por fecha; filtra p
   assert.deepEqual(bandejaPendientes(lista, 'm1').map((p) => p.id), ['p2', 'c1']);
   assert.equal(parseRuta('#/pendientes').vista, 'pendientes');
 });
+
+test('resumenCartera: estado por marca y orden por atención', async () => {
+  const { resumenCartera } = await import('../public/js/calendario.js');
+  const marcas = [{ id: 'a', nombre: 'Alfa' }, { id: 'b', nombre: 'Beta' }, { id: 'c', nombre: 'Café' }];
+  const piezas = [
+    { marcaId: 'a', estado: 'aprobada', fecha: '2026-12-02T10:00' },
+    { marcaId: 'b', estado: 'por_aprobar', fecha: '2026-12-03T10:00' },
+    { marcaId: 'c', estado: 'cambios', fecha: '2026-12-04T10:00' },
+    { marcaId: 'c', estado: 'por_aprobar', fecha: '2027-01-04T10:00' },
+  ];
+  const r = resumenCartera(marcas, piezas, { anio: 2026, mes: 11 });
+  assert.deepEqual(r.map((x) => [x.marca.id, x.estado, x.total]), [['c', 'revisar', 1], ['b', 'por_aprobar', 1], ['a', 'al_dia', 1]]);
+  assert.equal(r[0].porAprobar, 1);
+});
+
+test('textoVence cuenta días naturales', async () => {
+  const { textoVence } = await import('../public/js/calendario.js');
+  assert.equal(textoVence('2026-12-09T18:00', '2026-12-08'), 'Vence en 1 d');
+  assert.equal(textoVence('2026-12-08T09:00', '2026-12-08'), 'Vence hoy');
+  assert.equal(textoVence('2026-12-01T09:00', '2026-12-08'), 'Venció hace 7 d');
+  assert.equal(textoVence(null, '2026-12-08'), 'Sin fecha');
+});
+
+test('rutas nuevas: historial, subidas, cuenta y acceso obligatorio sin sesión', async () => {
+  const { necesitaAcceso } = await import('../public/js/router.js');
+  assert.deepEqual(parseRuta('#/pieza/p1/historial'), { vista: 'historial', params: { id: 'p1' } });
+  assert.equal(parseRuta('#/subidas').vista, 'subidas');
+  assert.equal(parseRuta('#/subir').vista, 'subir');
+  assert.equal(parseRuta('#/cuenta').vista, 'cuenta');
+  assert.equal(parseRuta('#/pieza/p1/otra').vista, 'no-encontrada');
+  assert.equal(necesitaAcceso('inicio', false), true);
+  assert.equal(necesitaAcceso('pieza', false), false);
+  assert.equal(necesitaAcceso('inicio', true), false);
+});

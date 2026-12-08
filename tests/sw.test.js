@@ -11,6 +11,7 @@ const { estrategiaPara, cachesObsoletas, nombresCache } = contexto.self.AelyrSW;
 test('estrategias de caché por tipo de recurso (C4)', () => {
   assert.equal(estrategiaPara({ ruta: 'css/app.css' }), 'cache-first');
   assert.equal(estrategiaPara({ ruta: 'js/vistas.js' }), 'cache-first');
+  assert.equal(estrategiaPara({ ruta: 'fonts/geist.ttf' }), 'cache-first');
   assert.equal(estrategiaPara({ ruta: '' }), 'cache-first');
   assert.equal(estrategiaPara({ ruta: 'api/piezas' }), 'network-first');
   assert.equal(estrategiaPara({ ruta: 'data/piezas.json' }), 'network-first');

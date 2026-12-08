@@ -36,5 +36,10 @@ Estado: **aprobado**, **fallido** o **bloqueado**. Fechas de ejecución: 7 y 8 d
 | CP-26 | C5/C8 Pendientes | Abrir `#/pendientes`, aprobar una pieza en línea y otra sin conexión | La primera sale de la bandeja; la segunda queda «pendiente de envío» y sale al volver la red; el contador del menú baja | Contador 7 → 6 → 5; ambas aprobadas | aprobado | `c5-pendientes.png` |
 | CP-27 | C10 Push al equipo | `tests/push.test.js`: llega una solicitud nueva y luego su reintento | Un solo push «Aelyr · Cambios pedidos» con autor, pieza, marca y comentario; no se envía a quien la hizo | Pasa | aprobado | `npm test` |
 | CP-28 | C12 Pages + Vercel | Desde https://kylianmbappe2.github.io/aelyr-pwa/, aprobar sin conexión y reconectar | La app de Pages usa la API de Vercel y la solicitud llega una vez | Llegó una vez; estado «Aprobada» | aprobado | revisión headless |
+| CP-29 | Diseño de la app móvil | Comparar cada pantalla con las capturas de la app Android (Acceso, Cartera, Pendientes, Pieza, Historial, Agenda, Subidas, Cuenta, Subir material) | Misma paleta (#000, tarjetas #0D0D0D, borde blanco 12 %), fuente Geist, barra inferior de 5 pestañas | Coinciden | aprobado | `diseno-*.png` |
+| CP-30 | Acceso de demostración | Abrir la app sin sesión, probar Google y luego entrar con correo | Sin sesión se muestra el acceso; Google avisa que es demo; «Entrar» se activa con correo válido; la contraseña no se guarda | Todo correcto | aprobado | `diseno-01-acceso.png`, revisión headless |
+| CP-31 | C5 Ficha y Historial | Pedir cambios con plazo «En 1 semana» y «Asignarme», abrir Historial | El botón se activa con texto; el vencimiento cambia; la solicitud aparece en el Historial | Todo correcto | aprobado | `diseno-05-pieza-solicitudes.png`, `diseno-06b-historial.png` |
+| CP-32 | C7/C11 Subir material y Subidas | Elegir una foto de la galería en «Subir material» y abrir Subidas | Se guarda en IndexedDB y aparece en Subidas; «Quitar» la borra | Todo correcto | aprobado | `diseno-09b-subidas.png` |
+| CP-33 | C3 Sin conexión con el diseño nuevo | Con SW v10, desconectar y abrir las 8 vistas | Todas cargan con la fuente Geist desde la caché | Todas cargan; Geist «loaded» sin red | aprobado | revisión headless |
 
-Resultado de `npm test`: 39 pruebas, 39 aprobadas, 0 fallidas.
+Resultado de `npm test`: 42 pruebas, 42 aprobadas, 0 fallidas.

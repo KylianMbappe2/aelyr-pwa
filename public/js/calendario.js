@@ -67,3 +67,34 @@ export function bandejaPendientes(piezas, marcaId = null) {
       || (a.fecha ?? '9999').localeCompare(b.fecha ?? '9999')
       || a.titulo.localeCompare(b.titulo, 'es'));
 }
+
+// Cartera: estado del mes por marca. Primero las que tienen cambios pedidos («Revisar»), luego las que esperan aprobación.
+export function resumenCartera(marcas, piezas, { anio, mes }) {
+  const prefijo = claveMes(anio, mes);
+  const prioridad = { revisar: 0, por_aprobar: 1, al_dia: 2 };
+  return marcas
+    .map((marca) => {
+      const propias = piezas.filter((p) => p.marcaId === marca.id);
+      const delMes = propias.filter((p) => p.fecha?.startsWith(prefijo));
+      const cambios = propias.filter((p) => p.estado === 'cambios').length;
+      const porAprobar = propias.filter((p) => p.estado === 'por_aprobar').length;
+      const estado = cambios ? 'revisar' : porAprobar ? 'por_aprobar' : 'al_dia';
+      return { marca, total: delMes.length, cambios, porAprobar, estado };
+    })
+    .sort((a, b) => prioridad[a.estado] - prioridad[b.estado] || a.marca.nombre.localeCompare(b.marca.nombre, 'es'));
+}
+
+// Días naturales entre hoy y la fecha de publicación (negativo si ya pasó).
+export function diasHasta(fechaIso, hoyClave) {
+  const a = partesFecha(hoyClave);
+  const b = partesFecha(fechaIso);
+  if (!a || !b) return null;
+  return Math.round((Date.UTC(b.anio, b.mes, b.dia) - Date.UTC(a.anio, a.mes, a.dia)) / 86400000);
+}
+
+export function textoVence(fechaIso, hoyClave) {
+  const dias = diasHasta(fechaIso, hoyClave);
+  if (dias === null) return 'Sin fecha';
+  if (dias === 0) return 'Vence hoy';
+  return dias > 0 ? `Vence en ${dias} d` : `Venció hace ${-dias} d`;
+}
