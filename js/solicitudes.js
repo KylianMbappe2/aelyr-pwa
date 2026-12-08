@@ -44,7 +44,9 @@ export async function enviarPendientes() {
  * Si hay red, además intenta enviarla de inmediato. El servidor ignora ids repetidos.
  */
 export async function encolarSolicitud(solicitud, entorno = globalThis) {
-  await cola.agregar(solicitud);
+  // Si este dispositivo recibe push, se manda su endpoint para que el servidor no le avise a quien la envió.
+  const endpoint = await endpointPropio(entorno);
+  await cola.agregar(endpoint ? { ...solicitud, endpoint } : solicitud);
   let mecanismo = 'online';
   try {
     const listo = entorno.navigator?.serviceWorker?.ready;
@@ -59,6 +61,15 @@ export async function encolarSolicitud(solicitud, entorno = globalThis) {
   }
   if (entorno.navigator?.onLine !== false) await enviarPendientes();
   return mecanismo;
+}
+
+async function endpointPropio(entorno) {
+  try {
+    const registro = await entorno.navigator?.serviceWorker?.getRegistration?.();
+    return (await registro?.pushManager?.getSubscription())?.endpoint ?? null;
+  } catch {
+    return null;
+  }
 }
 
 let escuchando = false;
