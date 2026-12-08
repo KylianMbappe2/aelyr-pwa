@@ -53,3 +53,16 @@ test('plantillaFicha escapa el contenido y marca el artículo para hidratar', ()
   assert.match(html, /<article id="ficha" class="ficha" data-pieza-id="p1">/);
   assert.doesNotMatch(html, /<script>x/);
 });
+
+test('bandejaPendientes: por aprobar primero, luego cambios; por fecha; filtra por marca', async () => {
+  const { bandejaPendientes } = await import('../public/js/calendario.js');
+  const lista = [
+    { id: 'c1', marcaId: 'm1', titulo: 'C1', estado: 'cambios', fecha: '2026-12-01T10:00' },
+    { id: 'p2', marcaId: 'm1', titulo: 'P2', estado: 'por_aprobar', fecha: null },
+    { id: 'p1', marcaId: 'm2', titulo: 'P1', estado: 'por_aprobar', fecha: '2026-12-20T10:00' },
+    { id: 'a1', marcaId: 'm1', titulo: 'A1', estado: 'aprobada', fecha: '2026-12-02T10:00' },
+  ];
+  assert.deepEqual(bandejaPendientes(lista).map((p) => p.id), ['p1', 'p2', 'c1']);
+  assert.deepEqual(bandejaPendientes(lista, 'm1').map((p) => p.id), ['p2', 'c1']);
+  assert.equal(parseRuta('#/pendientes').vista, 'pendientes');
+});

@@ -1,5 +1,5 @@
-// Enrutador por hash (CSR): #/, #/calendario, #/marcas, #/pieza/:id
-const SIMPLES = new Set(['calendario', 'marcas']);
+// Enrutador por hash (CSR): #/, #/calendario, #/pendientes, #/marcas, #/pieza/:id
+const SIMPLES = new Set(['calendario', 'pendientes', 'marcas']);
 
 export function parseRuta(hash) {
   const partes = String(hash ?? '').replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
