@@ -24,7 +24,7 @@ Estado: **aprobado**, **fallido** o **bloqueado**. Fechas de ejecución: 7 y 8 d
 | CP-15 | C8 Pages sin servidor | POST responde 404/405 | La solicitud se conserva; un 400 se descarta | Pasa | aprobado | `npm test` |
 | CP-16 | C9 Aviso de versión | Con la app abierta, cambiar `VERSION` en `sw.js` y buscar actualización | Aparece «Hay una versión nueva de Aelyr · Actualizar»; al tocar se recarga y se borran cachés viejas | Aviso visible; tras actualizar solo quedan las cachés `-v7-prueba` | aprobado | `9-aviso-version.png` |
 | CP-17 | C10 Push | `tests/push.test.js` | Clave pública, suscripción validada, envío con token, texto «Aelyr · Pieza por aprobar» con marca y pieza, limpieza de suscripciones 410 | Pasa (servicio push simulado) | aprobado | `npm test` |
-| CP-18 | C10 Push real | `npm run vapid`, activar avisos en Home, `npm run push:demo` | Llega la notificación y al tocarla abre la ficha | Requiere navegador con permisos y claves propias | bloqueado | — |
+| CP-18 | C10 Push real | En el Pixel 10 con la app instalada: Cuenta → «Activar avisos», luego `AELYR_URL=https://aelyr-pwa.vercel.app npm run push:demo luna-ponche-navideno` | Llega la notificación y al tocarla abre la ficha | Respuesta 200 (`enviadas: 1`); llegó «Aelyr · Pieza por aprobar» y abrió «Ponche navideño de la casa» | aprobado | `tel-push.png`, `tel-ficha-push.png` |
 | CP-19 | C11 Cámara negada | En la ficha, «Tomar foto» sin permiso | Mensaje claro y alternativa «Elegir foto» | «No diste permiso…»; la foto de galería se guardó | aprobado | revisión headless, `tests/dispositivo.test.js` |
 | CP-20 | C11 Compartir | `tests/dispositivo.test.js` | Web Share; si no existe, copia el enlace | Pasa | aprobado | `npm test` |
 | CP-21 | C12 Subruta Pages | `npm run pages:local`, abrir `/aelyr-pwa/` | Carga, manifiesto válido, SW con scope `/aelyr-pwa/`, offline | Todo correcto | aprobado | revisión headless |
@@ -41,5 +41,7 @@ Estado: **aprobado**, **fallido** o **bloqueado**. Fechas de ejecución: 7 y 8 d
 | CP-31 | C5 Ficha y Historial | Pedir cambios con plazo «En 1 semana» y «Asignarme», abrir Historial | El botón se activa con texto; el vencimiento cambia; la solicitud aparece en el Historial | Todo correcto | aprobado | `diseno-05-pieza-solicitudes.png`, `diseno-06b-historial.png` |
 | CP-32 | C7/C11 Subir material y Subidas | Elegir una foto de la galería en «Subir material» y abrir Subidas | Se guarda en IndexedDB y aparece en Subidas; «Quitar» la borra | Todo correcto | aprobado | `diseno-09b-subidas.png` |
 | CP-33 | C3 Sin conexión con el diseño nuevo | Con SW v10, desconectar y abrir las 8 vistas | Todas cargan con la fuente Geist desde la caché | Todas cargan; Geist «loaded» sin red | aprobado | revisión headless |
+| CP-34 | C2/C6 Instalación en teléfono real | En el Pixel 10: Chrome → menú → «Install» | Diálogo con nombre e ícono; se instala; abre con Splash negro y sin barra del navegador; la tarjeta «Instalar» desaparece | Todo correcto (WebAPK instalada) | aprobado | `tel-instalar.png`, `tel-instalada.png`, `tel-splash.png`, `tel-cartera.png` |
+| CP-35 | C11 Cámara en teléfono real | Ficha → «Tomar foto» y cerrar el permiso sin concederlo | Aviso y alternativa «Elegir de la galería» | Todo correcto | aprobado | `tel-permiso-camara.png`, `tel-camara-alternativa.png` |
 
 Resultado de `npm test`: 42 pruebas, 42 aprobadas, 0 fallidas.
